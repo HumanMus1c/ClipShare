@@ -3331,4 +3331,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get imageLoadFailed => '图片加载失败';
+
+  @override
+  String get hintPaste => '粘贴';
+
+  @override
+  String get hintPlainPaste => '纯文本';
+
+  @override
+  String get hintClose => '关闭';
+
+  @override
+  String get copiedManualPasteRequired => '已复制到剪贴板，当前目标窗口受限，请手动 Ctrl+V 粘贴';
 }

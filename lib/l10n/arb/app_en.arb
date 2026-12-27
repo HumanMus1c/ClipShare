@@ -4472,5 +4472,21 @@
   "imageLoadFailed": "Failed to load image",
   "@imageLoadFailed": {
     "description": "Fallback text shown when an image preview cannot be decoded."
+  },
+  "hintPaste": "Paste",
+  "@hintPaste": {
+    "description": "Short keyboard hint label for pasting the focused history item."
+  },
+  "hintPlainPaste": "Plain",
+  "@hintPlainPaste": {
+    "description": "Short keyboard hint label for pasting the focused item as plain text."
+  },
+  "hintClose": "Close",
+  "@hintClose": {
+    "description": "Short keyboard hint label for closing the popup."
+  },
+  "copiedManualPasteRequired": "Copied to clipboard. Target window is restricted; please paste manually.",
+  "@copiedManualPasteRequired": {
+    "description": "Warning shown when content is copied but auto-paste into the target window failed or was blocked."
   }
 }

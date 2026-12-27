@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clipshare/core/constants/app_constants.dart';
 import 'package:clipshare/core/constants/default_settings_constants.dart';
 import 'package:clipshare/core/constants/platform_constants.dart';
+import 'package:clipshare/core/platform/desktop/desktop_window_adapter.dart';
 import 'package:clipshare/core/platform/desktop/hotkey/windows_win_v_takeover.dart';
 import 'package:clipshare/core/platform/desktop/selection/desktop_selected_files_provider.dart';
 import 'package:clipshare/core/platform/desktop/tray/tray_provider.dart';
@@ -76,6 +77,8 @@ class HotKeyNotifier extends _$HotKeyNotifier {
     await hotKeyManager.register(
       key,
       keyDownHandler: (hotKey) async {
+        // Record external paste target before the popup takes focus.
+        desktopWindowAdapter.captureTargetForegroundWindow();
         // 历史弹窗切换：按偏好决定关闭、重定位或恢复记忆的位置/尺寸
         await _popupWindows.toggle(PopupKind.history);
       },

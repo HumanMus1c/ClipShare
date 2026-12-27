@@ -3463,4 +3463,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageLoadFailed => 'Failed to load image';
+
+  @override
+  String get hintPaste => 'Paste';
+
+  @override
+  String get hintPlainPaste => 'Plain';
+
+  @override
+  String get hintClose => 'Close';
+
+  @override
+  String get copiedManualPasteRequired =>
+      'Copied to clipboard. Target window is restricted; please paste manually.';
 }

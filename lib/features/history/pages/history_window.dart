@@ -8,6 +8,7 @@ import 'package:clipshare/features/history/providers/history_provider.dart';
 import 'package:clipshare/features/history/providers/search_provider.dart';
 import 'package:clipshare/features/history/widgets/filter/history_filter.dart';
 import 'package:clipshare/features/history/widgets/history_multi_selection_controller.dart';
+import 'package:clipshare/features/history/widgets/history_popup_footer_bar.dart';
 import 'package:clipshare/features/history/widgets/history_selection_count.dart';
 import 'package:clipshare/features/home/utils/quick_bar_filter.dart';
 import 'package:clipshare/features/home/utils/quick_bar_visuals.dart';
@@ -32,12 +33,16 @@ class HistoryWindow extends ConsumerStatefulWidget {
   /// 弹窗隐藏时清理定位态的回调。
   final VoidCallback onResetLocator;
 
+  /// 弹窗重新显示时的回调（用于重置键盘焦点索引并自动聚焦搜索框）。
+  final VoidCallback? onShown;
+
   const HistoryWindow({
     super.key,
     required this.child,
     required this.selectionController,
     required this.scrollController,
     required this.onResetLocator,
+    this.onShown,
   });
 
   @override
@@ -100,6 +105,8 @@ class _HistoryWindowState extends ConsumerState<HistoryWindow> {
       // 槽位已销毁（应用退出）时不再复位页面。
       if (wasVisible && !visible && slot != null) {
         _resetOnHide();
+      } else if (!wasVisible && visible && slot != null) {
+        widget.onShown?.call();
       }
     });
     return Material(
@@ -114,12 +121,20 @@ class HistoryPopupSearchContent extends ConsumerWidget {
   final Widget listView;
   final HistoryMultiSelectionController selectionController;
   final VoidCallback onToggleSelection;
+  final TextEditingController? searchController;
+  final FocusNode? searchFocusNode;
+  final KeyEventResult Function(FocusNode, KeyEvent)? onSearchKeyEvent;
+  final int activeIndex;
 
   const HistoryPopupSearchContent({
     super.key,
     required this.listView,
     required this.selectionController,
     required this.onToggleSelection,
+    this.searchController,
+    this.searchFocusNode,
+    this.onSearchKeyEvent,
+    this.activeIndex = 0,
   });
 
   @override
@@ -152,6 +167,9 @@ class HistoryPopupSearchContent extends ConsumerWidget {
                 onToggleSelection: onToggleSelection,
                 showExport: false,
                 showLayoutToggle: false,
+                searchController: searchController,
+                searchFocusNode: searchFocusNode,
+                onSearchKeyEvent: onSearchKeyEvent,
               ),
             ),
             if (selectionController.enabled)
@@ -181,6 +199,11 @@ class HistoryPopupSearchContent extends ConsumerWidget {
               },
             ),
             Expanded(child: listView),
+            HistoryPopupFooterBar(
+              activeIndex: activeIndex,
+              totalCount: list.length,
+              selectionMode: selectionController.enabled,
+            ),
           ],
         );
       },

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:clipshare/core/database/app_database.dart';
 import 'package:clipshare/core/extensions/ref_extension.dart';
+import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
 import 'package:clipshare/core/services/clipboard/clipboard_source_provider.dart';
 import 'package:clipshare/core/services/device/device_provider.dart';
 import 'package:clipshare/core/services/tag/tag_provider.dart';
@@ -33,12 +35,14 @@ import 'package:clipshare/features/home/utils/quick_bar_visuals.dart';
 import 'package:clipshare/l10n/l10n.dart';
 import 'package:clipshare/shared/constants/ui_constants.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
+import 'package:clipshare/shared/utils/history_popup_key_router.dart';
 import 'package:clipshare/shared/utils/log.dart';
 import 'package:clipshare/shared/utils/toast.dart';
 import 'package:clipshare/shared/widgets/app_bar_back_button.dart';
 import 'package:clipshare/shared/widgets/loading/loading.dart';
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -98,8 +102,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
   final _locateAnchorRegistry = HistoryCardAnchorRegistry();
   final _contentBoundaryKey = GlobalKey();
 
-  /// 搜索列表 key，用于读取实际列表宽度以计算当前列数。
-  final _searchListKey = GlobalKey();
+  /// 搜索列表 key，用于读取实际列表宽度并驱动弹窗键盘动作。
+  final _searchListKey = GlobalKey<ClipListViewState>();
+  final _popupSearchController = TextEditingController();
+  final _popupSearchFocusNode = FocusNode();
+  final _popupKeyboardFocusNode = FocusNode();
+  int _activeIndex = 0;
+  static const int _pageJumpStep = 4;
 
   late final AnimationController _rippleController;
   late final AnimationController _settleController;
@@ -186,6 +195,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     _locateSelectionController.removeListener(_onSelectionChanged);
     _selectionController.dispose();
     _locateSelectionController.dispose();
+    _popupSearchController.dispose();
+    _popupSearchFocusNode.dispose();
+    _popupKeyboardFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -281,14 +293,189 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     );
 
     if (!context.isMainWindow) {
-      return HistoryWindow(
-        selectionController: _selectionController,
-        scrollController: _scrollController,
-        onResetLocator: _resetLocatorOnHide,
-        child: layered,
+      return Focus(
+        focusNode: _popupKeyboardFocusNode,
+        autofocus: true,
+        onKeyEvent: (_, event) => _handlePopupKeyEvent(event, list),
+        child: HistoryWindow(
+          selectionController: _selectionController,
+          scrollController: _scrollController,
+          onResetLocator: _resetLocatorOnHide,
+          onShown: _onPopupShown,
+          child: layered,
+        ),
       );
     }
     return layered;
+  }
+
+  void _onPopupShown() {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _activeIndex = 0;
+    });
+    if (Platform.isWindows) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _popupSearchFocusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _moveActiveIndex(int delta, int count) {
+    if (count <= 0) {
+      return;
+    }
+    final next = (_activeIndex + delta).clamp(0, count - 1);
+    if (next == _activeIndex) {
+      return;
+    }
+    setState(() {
+      _activeIndex = next;
+    });
+    _ensureActiveIndexVisible(count);
+  }
+
+  void _ensureActiveIndexVisible(int count) {
+    if (!_scrollController.hasClients || count <= 0) {
+      return;
+    }
+    final extent = historyTextCardHeight(context) + context.cSpacings.sp3;
+    final itemTop = _activeIndex * extent;
+    final itemBottom = itemTop + extent;
+    final viewportTop = _scrollController.offset;
+    final viewportBottom =
+        viewportTop + _scrollController.position.viewportDimension;
+    double? target;
+    if (itemTop < viewportTop) {
+      target = itemTop;
+    } else if (itemBottom > viewportBottom) {
+      target = itemBottom - _scrollController.position.viewportDimension;
+    }
+    if (target == null) {
+      return;
+    }
+    final clamped = target.clamp(
+      _scrollController.position.minScrollExtent,
+      _scrollController.position.maxScrollExtent,
+    );
+    unawaited(
+      _scrollController.animateTo(
+        clamped,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+
+  KeyEventResult _handlePopupKeyEvent(KeyEvent event, List<History> list) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (_locked || _phase != _HistoryTransitionPhase.idle) {
+      return KeyEventResult.ignored;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    final isPrimaryModifier = Platform.isMacOS
+        ? keyboard.isMetaPressed
+        : keyboard.isControlPressed;
+    final composing = _popupSearchController.value.composing;
+    final isComposing = composing.isValid && !composing.isCollapsed;
+    final state = HistoryPopupKeyState(
+      isComposing: isComposing,
+      searchHasText: _popupSearchController.text.isNotEmpty,
+      searchFocused: _popupSearchFocusNode.hasFocus,
+      selectionMode: _selectionController.enabled,
+      itemCount: list.length,
+      activeIndex: _activeIndex,
+    );
+    final action = HistoryPopupKeyRouter.resolve(
+      state,
+      HistoryPopupKeyInput(
+        logicalKey: event.logicalKey,
+        isPrimaryModifierPressed: isPrimaryModifier,
+        isShiftPressed: keyboard.isShiftPressed,
+        isAltPressed: keyboard.isAltPressed,
+      ),
+    );
+    final listState = _searchListKey.currentState;
+    switch (action.type) {
+      case HistoryPopupKeyActionType.ignore:
+        return KeyEventResult.ignored;
+      case HistoryPopupKeyActionType.moveUp:
+        _moveActiveIndex(-1, list.length);
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.moveDown:
+        _moveActiveIndex(1, list.length);
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.pageUp:
+        _moveActiveIndex(-_pageJumpStep, list.length);
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.pageDown:
+        _moveActiveIndex(_pageJumpStep, list.length);
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.pasteSelected:
+        if (list.isNotEmpty && listState != null) {
+          final idx = _activeIndex.clamp(0, list.length - 1);
+          unawaited(listState.copyAndPasteItem(list[idx], plainText: false));
+        }
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.pasteSelectedPlainText:
+        if (list.isNotEmpty && listState != null) {
+          final idx = _activeIndex.clamp(0, list.length - 1);
+          unawaited(listState.copyAndPasteItem(list[idx], plainText: true));
+        }
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.quickPasteIndex:
+        final idx = action.index;
+        if (idx != null && idx >= 0 && idx < list.length && listState != null) {
+          unawaited(listState.copyAndPasteItem(list[idx], plainText: false));
+        }
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.focusSearch:
+        _popupSearchFocusNode.requestFocus();
+        _popupSearchController.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _popupSearchController.text.length,
+        );
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.togglePinSelected:
+        if (list.isNotEmpty && listState != null) {
+          final idx = _activeIndex.clamp(0, list.length - 1);
+          unawaited(listState.onTopMenuSelected(list[idx]));
+        }
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.deleteSelected:
+        if (list.isNotEmpty && listState != null) {
+          final idx = _activeIndex.clamp(0, list.length - 1);
+          unawaited(listState.deleteItem(list[idx]));
+          setState(() {
+            _activeIndex = list.length > 1 ? idx.clamp(0, list.length - 2) : 0;
+          });
+        }
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.escapeExitSelection:
+        _selectionController.clearAndExit();
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.escapeClearSearch:
+        _popupSearchController.clear();
+        ref
+            .read(searchProvider(context.popupWindowId).notifier)
+            .setContent('', immediate: true);
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.escapeClosePopup:
+        final windowId = context.popupWindowId;
+        if (windowId != null) {
+          ref.read(popupWindowsProvider.notifier).hideByWindowId(
+                windowId,
+                restoreFocus: true,
+              );
+        }
+        return KeyEventResult.handled;
+    }
   }
 
   /// 构建搜索层、定位层与切换覆盖层共用的内容区根节点。
@@ -356,10 +543,16 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
   ) {
     final listView = _buildSearchList(context, search, list);
     if (!context.isMainWindow) {
+      final safeActiveIndex =
+          list.isEmpty ? 0 : _activeIndex.clamp(0, list.length - 1);
       return HistoryPopupSearchContent(
         listView: listView,
         selectionController: _selectionController,
         onToggleSelection: _toggleSelection,
+        searchController: _popupSearchController,
+        searchFocusNode: _popupSearchFocusNode,
+        onSearchKeyEvent: (_, event) => _handlePopupKeyEvent(event, list),
+        activeIndex: safeActiveIndex,
       );
     }
     final compact = context.isCompactScreen;
@@ -487,6 +680,19 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
       onLocateRequested: _startLocate,
       anchorRegistry: _searchAnchorRegistry,
       interactionLocked: _locked,
+      activeIndex: popup
+          ? (list.isEmpty ? 0 : _activeIndex.clamp(0, list.length - 1))
+          : null,
+      showQuickIndices: popup,
+      onActiveIndexChanged: popup
+          ? (idx) {
+              if (_activeIndex != idx) {
+                setState(() {
+                  _activeIndex = idx;
+                });
+              }
+            }
+          : null,
     );
     return _wrapSearchListOffset(context, listView);
   }

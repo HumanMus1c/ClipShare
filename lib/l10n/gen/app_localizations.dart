@@ -6484,6 +6484,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to load image'**
   String get imageLoadFailed;
+
+  /// Short keyboard hint label for pasting the focused history item.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get hintPaste;
+
+  /// Short keyboard hint label for pasting the focused item as plain text.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get hintPlainPaste;
+
+  /// Short keyboard hint label for closing the popup.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get hintClose;
+
+  /// Warning shown when content is copied but auto-paste into the target window failed or was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard. Target window is restricted; please paste manually.'**
+  String get copiedManualPasteRequired;
 }
 
 class _AppLocalizationsDelegate

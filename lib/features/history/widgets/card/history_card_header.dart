@@ -5,6 +5,7 @@ import 'package:clipshare/core/services/device/device_provider.dart';
 import 'package:clipshare/core/services/tag/tag_provider.dart';
 import 'package:clipshare/features/history/widgets/copy_icon_button.dart';
 import 'package:clipshare/l10n/l10n.dart';
+import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare/shared/utils/consumer_wrapper.dart';
 import 'package:clipshare/shared/widgets/card_select_mark.dart';
 import 'package:clipshare_ui/clipshare_ui.dart';
@@ -35,6 +36,12 @@ class HistoryCardHeader extends ConsumerWidget {
   /// 定位/返回按钮的稳定锚点 key，供涟漪圆心测量。
   final GlobalKey? actionAnchorKey;
 
+  /// 桌面弹窗前 9 条速贴序号（1..9）。
+  final int? quickIndex;
+
+  /// 当前卡片是否处于键盘焦点高亮态。
+  final bool keyboardFocused;
+
   const HistoryCardHeader({
     super.key,
     required this.history,
@@ -45,6 +52,8 @@ class HistoryCardHeader extends ConsumerWidget {
     this.onLocatePressed,
     this.onReturnPressed,
     this.actionAnchorKey,
+    this.quickIndex,
+    this.keyboardFocused = false,
   });
 
   @override
@@ -108,6 +117,28 @@ class HistoryCardHeader extends ConsumerWidget {
                 );
               },
             ),
+          if (quickIndex != null) ...[
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: keyboardFocused
+                    ? context.colorScheme.primary.withValues(alpha: 0.16)
+                    : context.appColors.ink.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                '$quickIndex',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: keyboardFocused
+                      ? context.colorScheme.primary
+                      : context.appColors.muted,
+                ),
+              ),
+            ),
+          ],
         ],
       ],
     );

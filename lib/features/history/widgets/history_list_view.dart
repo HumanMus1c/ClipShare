@@ -9,7 +9,7 @@ import 'package:clipshare/core/database/tables/history.dart';
 import 'package:clipshare/core/database/tables/operation_record.dart';
 import 'package:clipshare/core/extensions/file_extension.dart';
 import 'package:clipshare/core/extensions/history_data_extension.dart';
-import 'package:clipshare/core/extensions/paste_window_result_extension.dart';
+import 'package:clipshare/core/platform/desktop/desktop_window_adapter.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
 import 'package:clipshare/core/runtime/snowflake/id_provider.dart';
 import 'package:clipshare/core/services/device/local_device_info.dart';
@@ -93,6 +93,9 @@ class ClipListView extends ConsumerStatefulWidget {
     this.onReturnActionRequested,
     this.anchorRegistry,
     this.interactionLocked = false,
+    this.activeIndex,
+    this.showQuickIndices = false,
+    this.onActiveIndexChanged,
   });
 
   /// 多选状态由页面持有，页面工具栏与列表共用。
@@ -143,11 +146,20 @@ class ClipListView extends ConsumerStatefulWidget {
   /// 导出入口，由 HistoryPage 下传；多选导出复用其确认弹窗、进度与分页逻辑。
   final Future Function(FutureOr<List<History>> Function(int lastId) loadDataFunc)? onExport;
 
+  /// 桌面弹窗当前键盘焦点索引；为空时不渲染焦点框。
+  final int? activeIndex;
+
+  /// 是否在前 9 条卡片右上角显示 1..9 速贴序号角标。
+  final bool showQuickIndices;
+
+  /// 单击卡片时同步更新弹窗键盘焦点索引。
+  final ValueChanged<int>? onActiveIndexChanged;
+
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _ClipListViewState();
+  ConsumerState<ClipListView> createState() => ClipListViewState();
 }
 
-class _ClipListViewState extends ConsumerState<ClipListView> {
+class ClipListViewState extends ConsumerState<ClipListView> {
   static const tag = 'ClipListView';
 
   /// 未传入外部控制器时自建的滚动控制器，仅由本组件负责释放。
@@ -155,9 +167,6 @@ class _ClipListViewState extends ConsumerState<ClipListView> {
 
   /// 复制并粘贴到上一个窗口的防重入标记；粘贴期间忽略重复触发。
   var _isPasting = false;
-
-  /// 剪贴板写入后等待目标窗口可接收粘贴的间隔。
-  static const _copyPasteDelay = Duration(milliseconds: 300);
 
   /// 滚动到距底部不超过该像素数时触发加载更多。
   static const double _loadMoreExtentThreshold = 80.0;
@@ -390,12 +399,19 @@ class _ClipListViewState extends ConsumerState<ClipListView> {
       .copyAndPaste => () => unawaited(_copyAndPaste(history)),
       .copyOrOpenFile => () => unawaited(_copyOrOpenFileOnDoubleTap(history)),
     };
+    final isKeyboardFocused = widget.activeIndex != null && widget.activeIndex == i;
+    final quickIndex = (widget.showQuickIndices && i < 9) ? i + 1 : null;
     final card = HistoryCard(
       key: ValueKey(history.id),
       history: history,
       selected: _selectionController.contains(history),
       selectMode: selectMode,
-      onTap: () => onCardTap(history),
+      keyboardFocused: isKeyboardFocused,
+      quickIndex: quickIndex,
+      onTap: () {
+        widget.onActiveIndexChanged?.call(i);
+        onCardTap(history);
+      },
       onDoubleTap: onDoubleTap,
       onLongPress: () => onCardLongPress(history),
       onToggleSelected: () => onCardToggleSelected(history),
@@ -471,28 +487,42 @@ class _ClipListViewState extends ConsumerState<ClipListView> {
     await displayHistory.copyContent(context: context, showFeedback: true);
   }
 
-  /// 复制并粘贴到上一个窗口。
-  ///
-  /// 文件记录直接打开，不注入粘贴；文本与图片先写剪贴板再发送粘贴快捷键。
-  /// 粘贴成功后按偏好隐藏弹窗，失败时提示具体原因。
-  Future<void> _copyAndPaste(History history) async {
+  /// 外部键盘动作调用入口：零盲等串行复制并粘贴。
+  Future<void> copyAndPasteItem(History history, {bool plainText = false}) {
+    return _copyAndPaste(history, plainText: plainText);
+  }
+
+  /// 复制并粘贴到上一个窗口（移除旧 300ms 死等，隐藏弹窗后校验目标焦点与修饰键释放）。
+  Future<void> _copyAndPaste(History history, {bool plainText = false}) async {
     if (_isPasting) {
       return;
     }
     final displayHistory = _resolveScriptDisplay(history);
-    if (_openIfFile(displayHistory)) {
+    if (!plainText && _openIfFile(displayHistory)) {
       return;
     }
-    if (!displayHistory.canCopy) {
+    if (!plainText && !displayHistory.canCopy) {
       return;
     }
     final windowId = context.popupWindowId;
     _isPasting = true;
     try {
-      await displayHistory.copyContent();
-      // 等待剪贴板写入完成后再注入粘贴，避免目标窗口读到旧内容。
-      await Future.delayed(_copyPasteDelay);
-      if (!mounted) {
+      if (windowId != null) {
+        final popupWindows = ref.read(popupWindowsProvider.notifier);
+        popupWindows.hideIfAutoClose(windowId);
+      }
+      final restored = await desktopWindowAdapter.restoreTargetForegroundWindow();
+      await desktopWindowAdapter.waitModifiersReleased();
+      if (plainText) {
+        final text = displayHistory.extracted ?? displayHistory.content;
+        await clipboardManager.copy(ClipboardContentType.text, text);
+      } else {
+        await displayHistory.copyContent();
+      }
+      if (!restored) {
+        if (mounted) {
+          toast.warn(context, l10n.copiedManualPasteRequired);
+        }
         return;
       }
       final result = await clipboardManager.pasteToPreviousWindow();
@@ -500,12 +530,7 @@ class _ClipListViewState extends ConsumerState<ClipListView> {
         return;
       }
       if (result != PasteResult.success) {
-        toast.warn(context, result.label);
-        return;
-      }
-      if (windowId != null) {
-        final popupWindows = ref.read(popupWindowsProvider.notifier);
-        popupWindows.hideIfAutoClose(windowId);
+        toast.warn(context, l10n.copiedManualPasteRequired);
       }
     } finally {
       _isPasting = false;

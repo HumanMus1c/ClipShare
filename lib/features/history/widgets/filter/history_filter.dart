@@ -39,6 +39,15 @@ class HistoryFilter extends StatefulWidget {
   /// 是否展示多选按钮。
   final bool showSelection;
 
+  /// 可选外部搜索控制器（弹窗全键盘流用于读取 IME composing 与 Esc 清空）。
+  final TextEditingController? searchController;
+
+  /// 可选外部搜索框焦点节点（弹窗呼出自动聚焦与 Ctrl+F 全选）。
+  final FocusNode? searchFocusNode;
+
+  /// 搜索框外层按键拦截回调。
+  final KeyEventResult Function(FocusNode, KeyEvent)? onSearchKeyEvent;
+
   const HistoryFilter({
     super.key,
     required this.value,
@@ -56,6 +65,9 @@ class HistoryFilter extends StatefulWidget {
     this.showExport = true,
     this.showLayoutToggle = true,
     this.showSelection = true,
+    this.searchController,
+    this.searchFocusNode,
+    this.onSearchKeyEvent,
   });
 
   @override
@@ -63,7 +75,10 @@ class HistoryFilter extends StatefulWidget {
 }
 
 class _HistoryFilterState extends State<HistoryFilter> {
-  late final TextEditingController _textController;
+  TextEditingController? _ownedTextController;
+
+  TextEditingController get _textController =>
+      widget.searchController ?? _ownedTextController!;
 
   /// 工具栏图标钮尺寸：窄窗口用紧凑档，避免挤压搜索框。
   CIconButtonSize get _iconSize => widget.compact ? .sm : .md;
@@ -71,13 +86,26 @@ class _HistoryFilterState extends State<HistoryFilter> {
   @override
   void initState() {
     super.initState();
-    _textController = TextEditingController(text: widget.value.content);
+    if (widget.searchController == null) {
+      _ownedTextController = TextEditingController(text: widget.value.content);
+    } else if (_textController.text != widget.value.content) {
+      _textController.text = widget.value.content;
+    }
     _textController.addListener(_rebuild);
   }
 
   @override
   void didUpdateWidget(covariant HistoryFilter oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.searchController != oldWidget.searchController) {
+      (oldWidget.searchController ?? _ownedTextController)
+          ?.removeListener(_rebuild);
+      if (widget.searchController == null) {
+        _ownedTextController ??=
+            TextEditingController(text: widget.value.content);
+      }
+      _textController.addListener(_rebuild);
+    }
     // 外部重置搜索条件时同步输入框；避免覆盖用户正在输入的内容。
     if (widget.value.content != oldWidget.value.content &&
         widget.value.content != _textController.text) {
@@ -87,9 +115,8 @@ class _HistoryFilterState extends State<HistoryFilter> {
 
   @override
   void dispose() {
-    _textController
-      ..removeListener(_rebuild)
-      ..dispose();
+    _textController.removeListener(_rebuild);
+    _ownedTextController?.dispose();
     super.dispose();
   }
 
@@ -155,8 +182,9 @@ class _HistoryFilterState extends State<HistoryFilter> {
   }
 
   Widget _buildSearch(BuildContext context) {
-    return CInput(
+    final input = CInput(
       controller: _textController,
+      focusNode: widget.searchFocusNode,
       placeholder: l10n.historySearchPlaceholder,
       prefixIcon: const Icon(Icons.search),
       clearable: true,
@@ -164,6 +192,14 @@ class _HistoryFilterState extends State<HistoryFilter> {
       onClear: _clearSearch,
       onChanged: (text) => widget.onContentChange(text, immediate: false),
       onSubmitted: (text) => widget.onContentChange(text, immediate: true),
+    );
+    final onKeyEvent = widget.onSearchKeyEvent;
+    if (onKeyEvent == null) {
+      return input;
+    }
+    return Focus(
+      onKeyEvent: onKeyEvent,
+      child: input,
     );
   }
 

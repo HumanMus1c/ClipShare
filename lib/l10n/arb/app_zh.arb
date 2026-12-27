@@ -4251,5 +4251,21 @@
   "imageLoadFailed": "图片加载失败",
   "@imageLoadFailed": {
     "description": "图片预览解码失败时的占位提示"
+  },
+  "hintPaste": "粘贴",
+  "@hintPaste": {
+    "description": "底部键位提示栏：粘贴"
+  },
+  "hintPlainPaste": "纯文本",
+  "@hintPlainPaste": {
+    "description": "底部键位提示栏：纯文本粘贴"
+  },
+  "hintClose": "关闭",
+  "@hintClose": {
+    "description": "底部键位提示栏：关闭弹窗"
+  },
+  "copiedManualPasteRequired": "已复制到剪贴板，当前目标窗口受限，请手动 Ctrl+V 粘贴",
+  "@copiedManualPasteRequired": {
+    "description": "自动恢复焦点或粘贴失败时的降级提示"
   }
 }

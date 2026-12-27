@@ -7,8 +7,10 @@ import 'dart:ui';
 import 'package:clipshare/core/constants/app_constants.dart';
 import 'package:clipshare/core/constants/platform_constants.dart';
 import 'package:clipshare/core/extensions/ref_extension.dart';
+import 'package:clipshare/core/platform/desktop/desktop_window_adapter.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_window_slot.dart';
 import 'package:clipshare/core/platform/desktop/window/window_control_provider.dart';
+import 'package:clipshare/core/settings/preference/appearance_settings_provider.dart';
 import 'package:clipshare/core/settings/preference/preference_settings.dart';
 import 'package:clipshare/core/settings/preference/preference_settings_provider.dart';
 import 'package:clipshare/shared/enums/config_key.dart';
@@ -16,6 +18,7 @@ import 'package:clipshare/shared/enums/popup_window/popup_kind.dart';
 import 'package:clipshare/shared/extensions/size_extension.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/src/widgets/_window.dart' as fw;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:nativeapi_flutter/nativeapi_flutter.dart';
 import 'package:nativeapi_flutter/windowing.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -227,16 +230,17 @@ class PopupWindows extends _$PopupWindows {
       windowControl.setHistoryPopupPinned(false);
     }
     _presentWindow(slot);
+    _applyChromeStyle(slot);
     _publish();
   }
 
-  /// 按弹窗类型显示并置前：历史弹窗不激活显示，其余弹窗显示后聚焦。
+  /// 按弹窗类型显示并置前：Windows 历史弹窗激活聚焦以支持呼出即打字搜索与全键盘直贴；其余沿用默认策略。
   void _presentWindow(PopupWindowSlot slot) {
     final window = slot.window;
     if (window == null) {
       return;
     }
-    if (slot.kind.autoFocusOnShow) {
+    if (slot.kind.autoFocusOnShow || (slot.kind == .history && isWindows)) {
       window.show();
       window.focus();
     } else {
@@ -247,21 +251,36 @@ class PopupWindows extends _$PopupWindows {
     window.isAlwaysOnTop = true;
   }
 
+  /// Applies Win11 DWM rounded corners and dark/light border for the popup.
+  void _applyChromeStyle(PopupWindowSlot slot) {
+    if (!isWindows) {
+      return;
+    }
+    final themeMode = ref.read(appThemeProvider).value ?? ThemeMode.system;
+    final isDark = themeMode == ThemeMode.dark ||
+        (themeMode == ThemeMode.system &&
+            PlatformDispatcher.instance.platformBrightness == Brightness.dark);
+    desktopWindowAdapter.applyWindowChromeStyle(
+      isDark: isDark,
+      windowTitle: slot.title,
+    );
+  }
+
   /// 按偏好隐藏指定弹窗：开启失焦自动关闭且未固定时才隐藏；
   /// 托盘菜单始终失焦即关，不读偏好。
   ///
   /// 供失焦事件与弹窗内粘贴成功后复用。
-  void hideIfAutoClose(WindowId windowId) {
+  void hideIfAutoClose(WindowId windowId, {bool restoreFocus = false}) {
     for (final slot in _slots.values) {
       if (slot.window?.id == windowId) {
-        _hideIfAutoClose(slot);
+        _hideIfAutoClose(slot, restoreFocus: restoreFocus);
         return;
       }
     }
   }
 
   /// 隐藏弹窗但保留槽位与页面状态；托盘菜单不受偏好与 pin 影响。
-  void _hideIfAutoClose(PopupWindowSlot slot) {
+  void _hideIfAutoClose(PopupWindowSlot slot, {bool restoreFocus = false}) {
     if (!slot.visible) {
       return;
     }
@@ -276,6 +295,13 @@ class PopupWindows extends _$PopupWindows {
       return;
     }
     _hide(slot);
+    if (restoreFocus && slot.kind == .history) {
+      unawaited(
+        desktopWindowAdapter
+            .restoreTargetForegroundWindow()
+            .catchError((_) => false),
+      );
+    }
   }
 
   /// 弹窗是否被标题栏 pin 固定；窗口句柄缺失时按未固定处理。
@@ -288,10 +314,17 @@ class PopupWindows extends _$PopupWindows {
   }
 
   /// 按原生窗口 id 隐藏弹窗；供弹窗标题栏的关闭按钮复用。
-  void hideByWindowId(WindowId windowId) {
+  void hideByWindowId(WindowId windowId, {bool restoreFocus = false}) {
     for (final slot in _slots.values) {
       if (slot.window?.id == windowId) {
         _hide(slot);
+        if (restoreFocus && slot.kind == .history) {
+          unawaited(
+            desktopWindowAdapter
+                .restoreTargetForegroundWindow()
+                .catchError((_) => false),
+          );
+        }
         return;
       }
     }

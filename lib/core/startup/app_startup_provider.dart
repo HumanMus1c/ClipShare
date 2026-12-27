@@ -9,6 +9,7 @@ import 'package:clipshare/core/platform/android/android_notification_listener_pr
 import 'package:clipshare/core/platform/android/screenshot_detect_provider.dart';
 import 'package:clipshare/core/platform/channels/android/android_channel_provider.dart';
 import 'package:clipshare/core/platform/channels/clip/clip_channel_provider.dart';
+import 'package:clipshare/core/platform/desktop/desktop_window_adapter.dart';
 import 'package:clipshare/core/platform/desktop/hotkey/hot_key_provider.dart';
 import 'package:clipshare/core/platform/desktop/tray/tray_provider.dart';
 import 'package:clipshare/core/platform/desktop/window/main_window_provider.dart';
@@ -33,6 +34,7 @@ import 'package:clipshare/core/services/notify/notify_provider.dart';
 import 'package:clipshare/core/services/permission/permission_info_provider.dart';
 import 'package:clipshare/core/services/rules/rule_sync_provider.dart';
 import 'package:clipshare/core/services/rules/rules_provider.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:clipshare/core/services/rules/script_module_sync_provider.dart';
 import 'package:clipshare/core/services/script/script_provider.dart';
 import 'package:clipshare/core/services/script/script_sync_provider.dart';
@@ -217,6 +219,13 @@ Future<void> _initWindowsManager(Ref ref) async {
     window.setContentUnderTitleBar(true);
   } else if (isUseCustomTitleBar){
     window.titleBarStyle = .hidden;
+  }
+  if (isWindows) {
+    final themeMode = await ref.read(appThemeProvider.future);
+    final isDark = themeMode == ThemeMode.dark ||
+        (themeMode == ThemeMode.system &&
+            PlatformDispatcher.instance.platformBrightness == Brightness.dark);
+    desktopWindowAdapter.applyWindowChromeStyle(isDark: isDark);
   }
   final startMini = await ref.read(startMiniProvider.future);
   if (startMini) {

@@ -47,6 +47,12 @@ class HistoryCard extends ConsumerStatefulWidget {
   /// 当前卡片菜单的定位/返回模式。
   final HistoryMenuOptions menuOptions;
 
+  /// 桌面弹窗键盘导航高亮状态。
+  final bool keyboardFocused;
+
+  /// 桌面弹窗前 9 条速贴序号（1..9）。
+  final int? quickIndex;
+
   const HistoryCard({
     super.key,
     required this.history,
@@ -62,6 +68,8 @@ class HistoryCard extends ConsumerStatefulWidget {
     this.actionAnchorKey,
     this.highlighted = false,
     this.menuOptions = const HistoryMenuOptions(),
+    this.keyboardFocused = false,
+    this.quickIndex,
   });
 
   @override
@@ -207,10 +215,15 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
   ) {
     final colors = context.appColors;
     final material = context.cMaterial;
-    // 未选中回落玻璃卡默认底色，选中铺品牌淡底；在两者之间插值做微过渡
+    final isKeyboardFocus = !widget.selectMode && widget.keyboardFocused;
+    // 未选中回落玻璃卡默认底色，选中铺品牌淡底；键盘焦点给予柔和主色淡底。
     final targetColor = widget.selected
         ? colors.brandSoft.withValues(alpha: selectedBackgroundAlpha)
-        : colors.resolveCardGlassBg(material.resolveBlur(null));
+        : isKeyboardFocus
+            ? context.colorScheme.primary.withValues(
+                alpha: context.isDarkMode ? 0.16 : 0.10,
+              )
+            : colors.resolveCardGlassBg(material.resolveBlur(null));
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -219,6 +232,8 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
           showOriginData: showOriginData,
           selectMode: widget.selectMode,
           selected: widget.selected,
+          quickIndex: widget.quickIndex,
+          keyboardFocused: isKeyboardFocus,
           onOriginButtonClicked: () {
             setState(() {
               showOriginData = !showOriginData;
@@ -240,7 +255,7 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
       curve: context.cMotion.ease,
       builder: (context, color, child) {
         //todo glass 应该是可空参数，若空则根据主题来决定
-        return CCard(
+        final cCard = CCard(
           tone: .glass,
           customPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           color: color,
@@ -249,6 +264,20 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
             widget.onLongPress?.call();
           },
           child: child!,
+        );
+        if (!isKeyboardFocus) {
+          return cCard;
+        }
+        return DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: context.colorScheme.primary,
+              width: 1.5,
+            ),
+            borderRadius: context.cRadii.borderMd,
+          ),
+          child: cCard,
         );
       },
       child: content,
