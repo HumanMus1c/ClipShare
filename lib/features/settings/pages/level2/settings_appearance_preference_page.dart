@@ -18,6 +18,7 @@ import 'package:clipshare/features/settings/widgets/section/settings_icon_tile.d
 import 'package:clipshare/features/settings/widgets/theme_mode_selector.dart';
 import 'package:clipshare/l10n/l10n.dart';
 import 'package:clipshare/shared/enums/config_key.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/enums/tray/tray_menu_style.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare/shared/extensions/number_extension.dart';
@@ -388,6 +389,34 @@ class SettingsAppearancePreferencePage extends SettingsSectionView {
         },
         show: (v) => isDesktop,
       ),
+      SettingCard<PopupCardDensity>(
+        icon: const SettingsIconTile(icon: Icons.density_medium_rounded),
+        searchKeys: const [
+          .popupCardDensityTitle,
+          .popupCardDensityDesc,
+        ],
+        title: Text(l10n.popupCardDensityTitle),
+        description: Text(l10n.popupCardDensityDesc),
+        value: preference.popupCardDensity,
+        tappable: false,
+        action: (v) => CSelect<PopupCardDensity>(
+          value: v,
+          options: [
+            for (final density in PopupCardDensity.values)
+              CSelectOption(
+                value: density,
+                label: density.label,
+                icon: Icon(_popupCardDensityIcon(density)),
+              ),
+          ],
+          onChanged: (density) async {
+            await HapticFeedback.mediumImpact();
+            await configDao.addOrUpdate(.popupCardDensity, density.name);
+            final _ = await ref.refresh(preferenceSettingsProvider.future);
+          },
+        ),
+        show: (v) => isDesktop,
+      ),
     ];
   }
 
@@ -440,6 +469,18 @@ class SettingsAppearancePreferencePage extends SettingsSectionView {
         return Icons.desktop_windows_outlined;
       case .appTheme:
         return Icons.palette_outlined;
+    }
+  }
+
+  /// 弹窗卡片密度对应的下拉选项图标。
+  IconData _popupCardDensityIcon(PopupCardDensity density) {
+    switch (density) {
+      case .compact:
+        return Icons.view_headline_rounded;
+      case .standard:
+        return Icons.view_agenda_outlined;
+      case .detailed:
+        return Icons.view_day_outlined;
     }
   }
 

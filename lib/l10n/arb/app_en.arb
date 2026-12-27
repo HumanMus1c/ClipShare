@@ -4488,5 +4488,33 @@
   "copiedManualPasteRequired": "Copied to clipboard. Target window is restricted; please paste manually.",
   "@copiedManualPasteRequired": {
     "description": "Warning shown when content is copied but auto-paste into the target window failed or was blocked."
+  },
+  "popupCardDensityTitle": "Popup card density",
+  "@popupCardDensityTitle": {
+    "description": "Setting title for adjusting card density in the desktop history popup."
+  },
+  "popupCardDensityDesc": "Adjust card height and visible lines in the desktop history popup",
+  "@popupCardDensityDesc": {
+    "description": "Setting description for desktop history popup card density."
+  },
+  "popupCardDensityCompact": "Compact",
+  "@popupCardDensityCompact": {
+    "description": "Label for compact popup card density."
+  },
+  "popupCardDensityStandard": "Standard",
+  "@popupCardDensityStandard": {
+    "description": "Label for standard popup card density."
+  },
+  "popupCardDensityDetailed": "Detailed",
+  "@popupCardDensityDetailed": {
+    "description": "Label for detailed popup card density."
+  },
+  "popupCardDensityToggleTooltip": "Switch card density",
+  "@popupCardDensityToggleTooltip": {
+    "description": "Tooltip for cycling card density in the desktop history popup toolbar."
+  },
+  "pastePlainText": "Paste as plain text",
+  "@pastePlainText": {
+    "description": "Tooltip for pasting a text item as plain text."
   }
 }

@@ -6508,6 +6508,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied to clipboard. Target window is restricted; please paste manually.'**
   String get copiedManualPasteRequired;
+
+  /// Setting title for adjusting card density in the desktop history popup.
+  ///
+  /// In en, this message translates to:
+  /// **'Popup card density'**
+  String get popupCardDensityTitle;
+
+  /// Setting description for desktop history popup card density.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust card height and visible lines in the desktop history popup'**
+  String get popupCardDensityDesc;
+
+  /// Label for compact popup card density.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get popupCardDensityCompact;
+
+  /// Label for standard popup card density.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get popupCardDensityStandard;
+
+  /// Label for detailed popup card density.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get popupCardDensityDetailed;
+
+  /// Tooltip for cycling card density in the desktop history popup toolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch card density'**
+  String get popupCardDensityToggleTooltip;
+
+  /// Tooltip for pasting a text item as plain text.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste as plain text'**
+  String get pastePlainText;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'package:clipshare/core/database/tables/app_info.dart';
 import 'package:clipshare/core/database/tables/device.dart';
 import 'package:clipshare/features/history/widgets/filter/filter_dialog.dart';
 import 'package:clipshare/l10n/l10n.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/models/history/search_filter.dart';
 import 'package:clipshare_ui/clipshare_ui.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -48,6 +49,12 @@ class HistoryFilter extends StatefulWidget {
   /// 搜索框外层按键拦截回调。
   final KeyEventResult Function(FocusNode, KeyEvent)? onSearchKeyEvent;
 
+  /// 可选桌面弹窗卡片密度（传入且提供切换回调时展示密度切换按钮）。
+  final PopupCardDensity? cardDensity;
+
+  /// 循环切换桌面弹窗卡片密度回调。
+  final VoidCallback? onCycleCardDensity;
+
   const HistoryFilter({
     super.key,
     required this.value,
@@ -68,6 +75,8 @@ class HistoryFilter extends StatefulWidget {
     this.searchController,
     this.searchFocusNode,
     this.onSearchKeyEvent,
+    this.cardDensity,
+    this.onCycleCardDensity,
   });
 
   @override
@@ -168,6 +177,20 @@ class _HistoryFilterState extends State<HistoryFilter> {
             icon: Icon(widget.grid ? Icons.filter_list : Icons.grid_view),
             tooltip: widget.grid ? l10n.historySwitchToList : l10n.historySwitchToGrid,
             onPressed: widget.onToggleLayout,
+          ),
+        if (widget.cardDensity != null && widget.onCycleCardDensity != null)
+          CIconButton(
+            key: const Key('popup_density_toggle_btn'),
+            size: _iconSize,
+            icon: Icon(
+              switch (widget.cardDensity!) {
+                .compact => Icons.view_headline_rounded,
+                .standard => Icons.view_agenda_outlined,
+                .detailed => Icons.view_day_outlined,
+              },
+            ),
+            tooltip: '${l10n.popupCardDensityToggleTooltip}: ${widget.cardDensity!.label}',
+            onPressed: widget.onCycleCardDensity,
           ),
         if (widget.showSelection)
           CIconButton(

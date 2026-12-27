@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:clipshare/core/constants/default_settings_constants.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/enums/tray/tray_menu_style.dart';
 
 class PreferenceSettings {
@@ -49,6 +50,9 @@ class PreferenceSettings {
   ///桌面端托盘菜单样式
   final TrayMenuStyle trayMenuStyle;
 
+  ///桌面端历史弹窗卡片密度
+  final PopupCardDensity popupCardDensity;
+
   ///上次 Sql 编辑内容
   final String lastSqlEditContent;
 
@@ -68,6 +72,7 @@ class PreferenceSettings {
     this.closeOnSameHotKey = false,
     this.clickToPaste = false,
     this.trayMenuStyle = TrayMenuStyle.appTheme,
+    this.popupCardDensity = PopupCardDensity.standard,
     this.lastSqlEditContent = '',
   });
 }

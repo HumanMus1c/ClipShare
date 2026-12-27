@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:clipshare/core/constants/default_settings_constants.dart';
 import 'package:clipshare/core/constants/platform_constants.dart';
@@ -36,6 +37,7 @@ import 'package:clipshare/features/segment_words/pages/segment_words_page.dart';
 import 'package:clipshare/features/tags/tag_edit_entry.dart';
 import 'package:clipshare/l10n/l10n.dart';
 import 'package:clipshare/routing/app_routes.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare/shared/models/dialog_actions.dart';
 import 'package:clipshare/shared/models/keyboard_shortcut.dart';
@@ -96,6 +98,8 @@ class ClipListView extends ConsumerStatefulWidget {
     this.activeIndex,
     this.showQuickIndices = false,
     this.onActiveIndexChanged,
+    this.highlightQuery = '',
+    this.cardDensity,
   });
 
   /// 多选状态由页面持有，页面工具栏与列表共用。
@@ -154,6 +158,12 @@ class ClipListView extends ConsumerStatefulWidget {
 
   /// 单击卡片时同步更新弹窗键盘焦点索引。
   final ValueChanged<int>? onActiveIndexChanged;
+
+  /// 搜索关键词高亮查询。
+  final String highlightQuery;
+
+  /// 可选卡片密度覆盖（桌面历史弹窗传入）。
+  final PopupCardDensity? cardDensity;
 
   @override
   ConsumerState<ClipListView> createState() => ClipListViewState();
@@ -350,7 +360,13 @@ class ClipListViewState extends ConsumerState<ClipListView> {
         );
         // 头部操作钮随平台取紧凑/触控尺寸，卡片高度上限按同一差额补偿，
         // 使两行正文在触控尺寸下仍能完整展示。
-        final textCardMaxHeight = historyTextCardHeight(context);
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final textCardMaxHeight = widget.cardDensity != null
+            ? widget.cardDensity!.scaledCardHeight(textScale)
+            : historyTextCardHeight(context);
+        final textCardMinHeight = widget.cardDensity != null
+            ? math.min(historyTextCardMinHeight, textCardMaxHeight)
+            : historyTextCardMinHeight;
         final itemCount = widget.list.length;
         return NotificationListener<ScrollNotification>(
           onNotification: _onScrollNotification,
@@ -372,7 +388,7 @@ class ClipListViewState extends ConsumerState<ClipListView> {
                 ),
                 constraints: BoxConstraints(
                   maxHeight: textCardMaxHeight,
-                  minHeight: historyTextCardMinHeight,
+                  minHeight: textCardMinHeight,
                 ),
                 child: child,
               );
@@ -408,6 +424,20 @@ class ClipListViewState extends ConsumerState<ClipListView> {
       selectMode: selectMode,
       keyboardFocused: isKeyboardFocused,
       quickIndex: quickIndex,
+      highlightQuery: widget.highlightQuery,
+      contentMaxLines: widget.cardDensity?.textMaxLines ?? 2,
+      dense: widget.cardDensity?.isDense ?? false,
+      onPlainTextPastePressed: (popup &&
+              isDesktop &&
+              (history.isText || history.isRichText || history.isSms))
+          ? () => unawaited(_copyAndPaste(history, plainText: true))
+          : null,
+      onPinPressed: isDesktop
+          ? () => unawaited(onTopMenuSelected(history))
+          : null,
+      onDeletePressed: isDesktop
+          ? () => unawaited(deleteItem(history))
+          : null,
       onTap: () {
         widget.onActiveIndexChanged?.call(i);
         onCardTap(history);

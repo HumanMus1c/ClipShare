@@ -34,6 +34,7 @@ import 'package:clipshare/features/home/utils/quick_bar_filter.dart';
 import 'package:clipshare/features/home/utils/quick_bar_visuals.dart';
 import 'package:clipshare/l10n/l10n.dart';
 import 'package:clipshare/shared/constants/ui_constants.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare/shared/utils/history_popup_key_router.dart';
 import 'package:clipshare/shared/utils/log.dart';
@@ -339,11 +340,28 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     _ensureActiveIndexVisible(count);
   }
 
+  Future<void> _cyclePopupCardDensity(PopupCardDensity current) async {
+    final next = current.next;
+    final configDao = await ref.configDaoAsync;
+    await configDao.addOrUpdate(.popupCardDensity, next.name);
+    if (!mounted) {
+      return;
+    }
+    final _ = await ref.refresh(preferenceSettingsProvider.future);
+  }
+
   void _ensureActiveIndexVisible(int count) {
     if (!_scrollController.hasClients || count <= 0) {
       return;
     }
-    final extent = historyTextCardHeight(context) + context.cSpacings.sp3;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final cardHeight = ref
+            .read(preferenceSettingsProvider)
+            .value
+            ?.popupCardDensity
+            .scaledCardHeight(textScale) ??
+        historyTextCardHeight(context);
+    final extent = cardHeight + context.cSpacings.sp3;
     final itemTop = _activeIndex * extent;
     final itemBottom = itemTop + extent;
     final viewportTop = _scrollController.offset;
@@ -545,6 +563,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     if (!context.isMainWindow) {
       final safeActiveIndex =
           list.isEmpty ? 0 : _activeIndex.clamp(0, list.length - 1);
+      final popupCardDensity =
+          ref.watch(preferenceSettingsProvider).value?.popupCardDensity ??
+              PopupCardDensity.standard;
       return HistoryPopupSearchContent(
         listView: listView,
         selectionController: _selectionController,
@@ -553,6 +574,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
         searchFocusNode: _popupSearchFocusNode,
         onSearchKeyEvent: (_, event) => _handlePopupKeyEvent(event, list),
         activeIndex: safeActiveIndex,
+        cardDensity: popupCardDensity,
+        onCycleCardDensity: () => unawaited(
+          _cyclePopupCardDensity(popupCardDensity),
+        ),
       );
     }
     final compact = context.isCompactScreen;
@@ -643,6 +668,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     final historiesNotifier = ref.read(historiesProvider.notifier);
     final exportNotifier = ref.read(historyExportProvider.notifier);
     final searchNotifier = ref.read(searchProvider(windowId).notifier);
+    final popupCardDensity = popup
+        ? (ref.watch(preferenceSettingsProvider).value?.popupCardDensity ??
+            PopupCardDensity.standard)
+        : null;
     final listView = ClipListView(
       key: _searchListKey,
       list: list,
@@ -684,6 +713,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
           ? (list.isEmpty ? 0 : _activeIndex.clamp(0, list.length - 1))
           : null,
       showQuickIndices: popup,
+      highlightQuery: search.filter.content,
+      cardDensity: popupCardDensity,
       onActiveIndexChanged: popup
           ? (idx) {
               if (_activeIndex != idx) {

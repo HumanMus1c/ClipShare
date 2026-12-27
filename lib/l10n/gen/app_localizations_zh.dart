@@ -3343,4 +3343,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get copiedManualPasteRequired => '已复制到剪贴板，当前目标窗口受限，请手动 Ctrl+V 粘贴';
+
+  @override
+  String get popupCardDensityTitle => '弹窗卡片密度';
+
+  @override
+  String get popupCardDensityDesc => '调整桌面历史弹窗中卡片的高度与展示行数';
+
+  @override
+  String get popupCardDensityCompact => '紧凑';
+
+  @override
+  String get popupCardDensityStandard => '标准';
+
+  @override
+  String get popupCardDensityDetailed => '详细';
+
+  @override
+  String get popupCardDensityToggleTooltip => '切换卡片密度';
+
+  @override
+  String get pastePlainText => '纯文本粘贴';
 }

@@ -53,6 +53,24 @@ class HistoryCard extends ConsumerStatefulWidget {
   /// 桌面弹窗前 9 条速贴序号（1..9）。
   final int? quickIndex;
 
+  /// 搜索关键词高亮查询。
+  final String highlightQuery;
+
+  /// 卡片正文最大显示行数。
+  final int contentMaxLines;
+
+  /// 是否使用紧凑卡片样式（紧缩内边距与单行语义布局）。
+  final bool dense;
+
+  /// 桌面悬浮快捷动作：纯文本粘贴。
+  final VoidCallback? onPlainTextPastePressed;
+
+  /// 桌面悬浮快捷动作：置顶/取消置顶。
+  final VoidCallback? onPinPressed;
+
+  /// 桌面悬浮快捷动作：删除。
+  final VoidCallback? onDeletePressed;
+
   const HistoryCard({
     super.key,
     required this.history,
@@ -70,6 +88,12 @@ class HistoryCard extends ConsumerStatefulWidget {
     this.menuOptions = const HistoryMenuOptions(),
     this.keyboardFocused = false,
     this.quickIndex,
+    this.highlightQuery = '',
+    this.contentMaxLines = 2,
+    this.dense = false,
+    this.onPlainTextPastePressed,
+    this.onPinPressed,
+    this.onDeletePressed,
   });
 
   @override
@@ -88,6 +112,7 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
   late final Animation<double> _highlightOpacity;
   var _highlightedTriggered = false;
   var showOriginData = false;
+  var _hovered = false;
 
   @override
   void initState() {
@@ -145,6 +170,9 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
     if ((oldWidget.onDoubleTap == null) != (widget.onDoubleTap == null)) {
       leftTapWrapper = _createLeftTapWrapper();
     }
+    if (widget.selectMode && _hovered) {
+      _hovered = false;
+    }
     if (oldWidget.highlighted != widget.highlighted) {
       if (widget.highlighted) {
         _highlightedTriggered = false;
@@ -186,15 +214,33 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
     );
     final displayHistory = applyHistoryScriptOverride(widget.history, override);
     final card = _buildCard(displayHistory, running, override != null);
+    final Widget interactiveCard = (isDesktop && !widget.selectMode)
+        ? MouseRegion(
+            onEnter: (_) {
+              if (!_hovered) {
+                setState(() => _hovered = true);
+              }
+            },
+            onExit: (_) {
+              if (_hovered) {
+                setState(() => _hovered = false);
+              }
+            },
+            child: card,
+          )
+        : card;
     final Widget child;
     final wrapSlidable = shouldWrapSlidable(
       mobilePlatform: isMobile,
       selectMode: widget.selectMode,
     );
     if (wrapSlidable) {
-      child = _buildSlidable(card);
+      child = _buildSlidable(interactiveCard);
     } else {
-      child = HistoryNativeDragItemWrapper(history: displayHistory, child: card);
+      child = HistoryNativeDragItemWrapper(
+        history: displayHistory,
+        child: interactiveCard,
+      );
     }
     return GestureDetector(
       // 多选态禁用单卡右键菜单，交互统一为点选
@@ -234,6 +280,10 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
           selected: widget.selected,
           quickIndex: widget.quickIndex,
           keyboardFocused: isKeyboardFocus,
+          hovered: isDesktop && !widget.selectMode && _hovered,
+          onPlainTextPastePressed: widget.onPlainTextPastePressed,
+          onPinPressed: widget.onPinPressed,
+          onDeletePressed: widget.onDeletePressed,
           onOriginButtonClicked: () {
             setState(() {
               showOriginData = !showOriginData;
@@ -243,9 +293,9 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
           onReturnPressed: widget.onReturnPressed,
           actionAnchorKey: widget.actionAnchorKey,
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: widget.dense ? 2 : 4),
         buildContent(context, history),
-        const SizedBox(height: 4),
+        SizedBox(height: widget.dense ? 2 : 4),
         HistoryCardFooter(history: history, temporary: temporary),
       ],
     );
@@ -257,7 +307,9 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
         //todo glass 应该是可空参数，若空则根据主题来决定
         final cCard = CCard(
           tone: .glass,
-          customPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          customPadding: widget.dense
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+              : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           color: color,
           onTap: leftTapWrapper.wrapperTap,
           onLongPress: () {
@@ -333,6 +385,9 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
         child: HistoryCardContent(
           history: history,
           showOriginData: showOriginData,
+          maxLines: widget.contentMaxLines,
+          dense: widget.dense,
+          highlightQuery: widget.highlightQuery,
         ),
       ),
     );

@@ -42,6 +42,18 @@ class HistoryCardHeader extends ConsumerWidget {
   /// 当前卡片是否处于键盘焦点高亮态。
   final bool keyboardFocused;
 
+  /// 桌面端鼠标是否悬浮在当前卡片上。
+  final bool hovered;
+
+  /// 桌面悬浮快捷动作：纯文本粘贴。
+  final VoidCallback? onPlainTextPastePressed;
+
+  /// 桌面悬浮快捷动作：置顶/取消置顶。
+  final VoidCallback? onPinPressed;
+
+  /// 桌面悬浮快捷动作：删除。
+  final VoidCallback? onDeletePressed;
+
   const HistoryCardHeader({
     super.key,
     required this.history,
@@ -54,6 +66,10 @@ class HistoryCardHeader extends ConsumerWidget {
     this.actionAnchorKey,
     this.quickIndex,
     this.keyboardFocused = false,
+    this.hovered = false,
+    this.onPlainTextPastePressed,
+    this.onPinPressed,
+    this.onDeletePressed,
   });
 
   @override
@@ -108,6 +124,46 @@ class HistoryCardHeader extends ConsumerWidget {
                 color: Colors.blueGrey,
               ),
             ),
+          if (hovered) ...[
+            if (onPlainTextPastePressed != null)
+              CIconButton(
+                key: Key('card_hover_plain_paste_${history.id}'),
+                tooltip: l10n.pastePlainText,
+                size: .sm,
+                onPressed: onPlainTextPastePressed,
+                icon: const Icon(
+                  Icons.text_fields_rounded,
+                  size: 15,
+                  color: Colors.blueGrey,
+                ),
+              ),
+            if (onPinPressed != null)
+              CIconButton(
+                key: Key('card_hover_pin_${history.id}'),
+                tooltip: history.top ? l10n.cancelTopUp : l10n.topUp,
+                size: .sm,
+                onPressed: onPinPressed,
+                icon: Icon(
+                  history.top ? Icons.push_pin : Icons.push_pin_outlined,
+                  size: 15,
+                  color: history.top
+                      ? context.colorScheme.primary
+                      : Colors.blueGrey,
+                ),
+              ),
+            if (onDeletePressed != null)
+              CIconButton(
+                key: Key('card_hover_delete_${history.id}'),
+                tooltip: l10n.delete,
+                size: .sm,
+                onPressed: onDeletePressed,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 15,
+                  color: Colors.redAccent,
+                ),
+              ),
+          ],
           if (history.canCopy)
             CopyIconButton(
               onClick: () {

@@ -3476,4 +3476,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get copiedManualPasteRequired =>
       'Copied to clipboard. Target window is restricted; please paste manually.';
+
+  @override
+  String get popupCardDensityTitle => 'Popup card density';
+
+  @override
+  String get popupCardDensityDesc =>
+      'Adjust card height and visible lines in the desktop history popup';
+
+  @override
+  String get popupCardDensityCompact => 'Compact';
+
+  @override
+  String get popupCardDensityStandard => 'Standard';
+
+  @override
+  String get popupCardDensityDetailed => 'Detailed';
+
+  @override
+  String get popupCardDensityToggleTooltip => 'Switch card density';
+
+  @override
+  String get pastePlainText => 'Paste as plain text';
 }

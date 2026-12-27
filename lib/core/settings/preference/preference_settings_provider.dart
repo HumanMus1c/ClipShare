@@ -1,6 +1,7 @@
 import 'package:clipshare/core/constants/default_settings_constants.dart';
 import 'package:clipshare/core/extensions/ref_extension.dart';
 import 'package:clipshare/core/settings/preference/preference_settings.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/enums/tray/tray_menu_style.dart';
 import 'package:clipshare/shared/extensions/string_extension.dart';
 import 'package:flutter/services.dart';
@@ -82,6 +83,11 @@ Future<PreferenceSettings> preferenceSettings(Ref ref) async {
     .appTheme,
     convert: TrayMenuStyle.parse,
   );
+  final popupCardDensity = await cfg.getConfigByKey<PopupCardDensity>(
+    .popupCardDensity,
+    .standard,
+    convert: PopupCardDensity.parse,
+  );
   final lastSqlEditContent = await cfg.getConfigByKey(.lastSqlEditContent, '');
 
   return PreferenceSettings(
@@ -100,6 +106,7 @@ Future<PreferenceSettings> preferenceSettings(Ref ref) async {
     closeOnSameHotKey: closeOnSameHotKey,
     clickToPaste: clickToPaste,
     trayMenuStyle: trayMenuStyle,
+    popupCardDensity: popupCardDensity,
     lastSqlEditContent: lastSqlEditContent,
   );
 }

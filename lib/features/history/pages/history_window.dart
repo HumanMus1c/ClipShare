@@ -12,6 +12,7 @@ import 'package:clipshare/features/history/widgets/history_popup_footer_bar.dart
 import 'package:clipshare/features/history/widgets/history_selection_count.dart';
 import 'package:clipshare/features/home/utils/quick_bar_filter.dart';
 import 'package:clipshare/features/home/utils/quick_bar_visuals.dart';
+import 'package:clipshare/shared/enums/popup_window/popup_card_density.dart';
 import 'package:clipshare/shared/enums/popup_window/popup_kind.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare/shared/utils/dialog.dart';
@@ -125,6 +126,8 @@ class HistoryPopupSearchContent extends ConsumerWidget {
   final FocusNode? searchFocusNode;
   final KeyEventResult Function(FocusNode, KeyEvent)? onSearchKeyEvent;
   final int activeIndex;
+  final PopupCardDensity cardDensity;
+  final VoidCallback? onCycleCardDensity;
 
   const HistoryPopupSearchContent({
     super.key,
@@ -135,6 +138,8 @@ class HistoryPopupSearchContent extends ConsumerWidget {
     this.searchFocusNode,
     this.onSearchKeyEvent,
     this.activeIndex = 0,
+    this.cardDensity = PopupCardDensity.standard,
+    this.onCycleCardDensity,
   });
 
   @override
@@ -170,6 +175,8 @@ class HistoryPopupSearchContent extends ConsumerWidget {
                 searchController: searchController,
                 searchFocusNode: searchFocusNode,
                 onSearchKeyEvent: onSearchKeyEvent,
+                cardDensity: cardDensity,
+                onCycleCardDensity: onCycleCardDensity,
               ),
             ),
             if (selectionController.enabled)

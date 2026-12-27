@@ -4267,5 +4267,33 @@
   "copiedManualPasteRequired": "已复制到剪贴板，当前目标窗口受限，请手动 Ctrl+V 粘贴",
   "@copiedManualPasteRequired": {
     "description": "自动恢复焦点或粘贴失败时的降级提示"
+  },
+  "popupCardDensityTitle": "弹窗卡片密度",
+  "@popupCardDensityTitle": {
+    "description": "桌面历史弹窗卡片密度设置项标题"
+  },
+  "popupCardDensityDesc": "调整桌面历史弹窗中卡片的高度与展示行数",
+  "@popupCardDensityDesc": {
+    "description": "桌面历史弹窗卡片密度设置项说明"
+  },
+  "popupCardDensityCompact": "紧凑",
+  "@popupCardDensityCompact": {
+    "description": "紧凑卡片密度选项"
+  },
+  "popupCardDensityStandard": "标准",
+  "@popupCardDensityStandard": {
+    "description": "标准卡片密度选项"
+  },
+  "popupCardDensityDetailed": "详细",
+  "@popupCardDensityDetailed": {
+    "description": "详细卡片密度选项"
+  },
+  "popupCardDensityToggleTooltip": "切换卡片密度",
+  "@popupCardDensityToggleTooltip": {
+    "description": "桌面历史弹窗工具栏切换卡片密度按钮提示"
+  },
+  "pastePlainText": "纯文本粘贴",
+  "@pastePlainText": {
+    "description": "卡片悬浮操作栏纯文本粘贴按钮提示"
   }
 }
