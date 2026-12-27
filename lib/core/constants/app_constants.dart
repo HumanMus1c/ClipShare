@@ -64,7 +64,7 @@ const mainWindowMinimumWidth = 840.0;
 const defaultPopupWindowSize = Size(370, 630);
 
 /// 托盘菜单弹窗的初始占位尺寸；内容测量后按实际尺寸调整
-const defaultTrayMenuWindowSize = Size(200, 85);
+const defaultTrayMenuWindowSize = Size(220, 181);
 
 final logoImg = Image.asset(
   logoPngPath,

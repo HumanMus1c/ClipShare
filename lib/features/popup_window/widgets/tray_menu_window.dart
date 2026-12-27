@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
 import 'package:clipshare/core/platform/desktop/window/window_provider.dart';
+import 'package:clipshare/core/services/clipboard/clipboard_capture_pause_provider.dart';
 import 'package:clipshare/l10n/l10n.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare_ui/clipshare_ui.dart';
@@ -32,6 +33,9 @@ class _TrayMenuWindowState extends ConsumerState<TrayMenuWindow> with WidgetsBin
 
   /// 合并同一帧内的窗口指标通知。
   bool _sizeReportScheduled = false;
+
+  /// 上一次观察到的采集暂停状态；切换后需要重新测量菜单自然尺寸。
+  ClipboardCapturePauseState? _lastPauseState;
 
   PopupWindows get _popupWindows => ref.read(popupWindowsProvider.notifier);
 
@@ -105,14 +109,47 @@ class _TrayMenuWindowState extends ConsumerState<TrayMenuWindow> with WidgetsBin
     }
   }
 
-  /// 菜单条目；与系统菜单保持一致的两项。
-  List<CMenuEntry> _buildEntries(BuildContext context) {
+  /// 菜单条目：显示主窗口、定时/手动暂停或恢复采集、退出。
+  List<CMenuEntry> _buildEntries(
+    BuildContext context,
+    ClipboardCapturePauseState pauseState,
+  ) {
+    final notifier = ref.read(clipboardCapturePausedProvider.notifier);
     return [
       CMenuEntry.item(
         label: l10n.showMainWindow,
         icon: const Icon(Icons.open_in_new_rounded),
         onTap: () => _runAndHide(_windowService.showApp),
       ),
+      if (pauseState.paused)
+        CMenuEntry.item(
+          label: pauseState.resumeTimeLabel != null
+              ? l10n.trayResumeCaptureUntil(pauseState.resumeTimeLabel!)
+              : l10n.trayResumeCapture,
+          icon: const Icon(Icons.play_arrow_rounded),
+          onTap: () => _runAndHide(notifier.resume),
+        )
+      else ...[
+        CMenuEntry.item(
+          label: l10n.trayPauseCapture15Min,
+          icon: const Icon(Icons.timer_outlined),
+          onTap: () => _runAndHide(
+            () => notifier.pause(duration: const Duration(minutes: 15)),
+          ),
+        ),
+        CMenuEntry.item(
+          label: l10n.trayPauseCapture1Hour,
+          icon: const Icon(Icons.schedule_rounded),
+          onTap: () => _runAndHide(
+            () => notifier.pause(duration: const Duration(hours: 1)),
+          ),
+        ),
+        CMenuEntry.item(
+          label: l10n.trayPauseCaptureIndefinite,
+          icon: const Icon(Icons.pause_rounded),
+          onTap: () => _runAndHide(notifier.pause),
+        ),
+      ],
       const CMenuEntry.separator(),
       CMenuEntry.item(
         label: l10n.exitApp,
@@ -124,7 +161,14 @@ class _TrayMenuWindowState extends ConsumerState<TrayMenuWindow> with WidgetsBin
 
   @override
   Widget build(BuildContext context) {
-    final entries = _buildEntries(context);
+    final pauseState = ref.watch(clipboardCapturePausedProvider);
+    if (_lastPauseState != null && _lastPauseState != pauseState) {
+      _naturalSize = null;
+      _reportedSize = null;
+      _scheduleSizeReport();
+    }
+    _lastPauseState = pauseState;
+    final entries = _buildEntries(context, pauseState);
     return Material(
       type: .transparency,
       // Esc 关闭菜单窗口。

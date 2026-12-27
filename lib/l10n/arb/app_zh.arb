@@ -4259,5 +4259,47 @@
   "enableSensitiveContentFilterTips": "开启后，ClipShare 会自动跳过记录高置信度凭据（PEM/PGP 私钥、GitHub/OpenAI/AWS/Slack/Bearer 令牌、JWT）以及常见密码管理器（1Password、Bitwarden、KeePassXC 等）复制的内容。需要时可随时关闭。",
   "@enableSensitiveContentFilterTips": {
     "description": "敏感内容拦截说明弹窗文案"
+  },
+  "trayPauseCapture": "暂停采集",
+  "@trayPauseCapture": {
+    "description": "托盘菜单：暂停剪贴板采集"
+  },
+  "trayResumeCapture": "恢复采集",
+  "@trayResumeCapture": {
+    "description": "托盘菜单与弹窗横幅按钮：恢复剪贴板采集"
+  },
+  "clipboardCapturePausedBanner": "已暂停剪贴板采集",
+  "@clipboardCapturePausedBanner": {
+    "description": "暂停采集时在历史弹窗顶部显示的琥珀色提示横幅"
+  },
+  "trayPauseCapture15Min": "暂停采集 15 分钟",
+  "@trayPauseCapture15Min": {
+    "description": "托盘菜单：暂停剪贴板采集 15 分钟"
+  },
+  "trayPauseCapture1Hour": "暂停采集 1 小时",
+  "@trayPauseCapture1Hour": {
+    "description": "托盘菜单：暂停剪贴板采集 1 小时"
+  },
+  "trayPauseCaptureIndefinite": "暂停采集（手动恢复）",
+  "@trayPauseCaptureIndefinite": {
+    "description": "托盘菜单：暂停剪贴板采集直至手动恢复"
+  },
+  "clipboardCapturePausedUntil": "已暂停采集（{time} 自动恢复）",
+  "@clipboardCapturePausedUntil": {
+    "description": "定时暂停采集时在历史弹窗顶部显示的提示横幅",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trayResumeCaptureUntil": "恢复采集（{time} 自动恢复）",
+  "@trayResumeCaptureUntil": {
+    "description": "定时暂停期间托盘菜单显示的恢复采集项",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_window_slot.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
+import 'package:clipshare/core/services/clipboard/clipboard_capture_pause_provider.dart';
 import 'package:clipshare/core/settings/quick_bar/quick_bar_config.dart';
 import 'package:clipshare/core/settings/quick_bar/quick_bar_config_provider.dart';
 import 'package:clipshare/features/history/providers/history_provider.dart';
@@ -11,6 +12,7 @@ import 'package:clipshare/features/history/widgets/history_multi_selection_contr
 import 'package:clipshare/features/history/widgets/history_selection_count.dart';
 import 'package:clipshare/features/home/utils/quick_bar_filter.dart';
 import 'package:clipshare/features/home/utils/quick_bar_visuals.dart';
+import 'package:clipshare/l10n/l10n.dart';
 import 'package:clipshare/shared/enums/popup_window/popup_kind.dart';
 import 'package:clipshare/shared/extensions/context_extension.dart';
 import 'package:clipshare/shared/utils/dialog.dart';
@@ -129,6 +131,7 @@ class HistoryPopupSearchContent extends ConsumerWidget {
     final realtimeList = ref.watch(historiesProvider);
     final list = search.searching ? search.list : realtimeList;
     final quickBar = ref.watch(quickBarConfigProvider).value ?? QuickBarConfig.defaults;
+    final pauseState = ref.watch(clipboardCapturePausedProvider);
     final items = quickBar.normalizedItems();
     final searchNotifier = ref.read(searchProvider(windowId).notifier);
     final sp = context.cSpacings;
@@ -154,6 +157,54 @@ class HistoryPopupSearchContent extends ConsumerWidget {
                 showLayoutToggle: false,
               ),
             ),
+            if (pauseState.paused)
+              Container(
+                key: const Key('popup_capture_paused_banner'),
+                margin: EdgeInsets.fromLTRB(sp.sp4, 0, sp.sp4, sp.sp2),
+                padding: EdgeInsets.symmetric(horizontal: sp.sp3, vertical: sp.sp1 + 1),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: context.isDarkMode ? 0.22 : 0.16),
+                  borderRadius: context.cRadii.borderSm,
+                  border: Border.all(
+                    color: Colors.amber.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.pause_circle_outline_rounded,
+                      size: 16,
+                      color: context.isDarkMode ? Colors.amber.shade200 : Colors.amber.shade900,
+                    ),
+                    SizedBox(width: sp.sp2),
+                    Expanded(
+                      child: Text(
+                        pauseState.resumeTimeLabel != null
+                            ? l10n.clipboardCapturePausedUntil(
+                                pauseState.resumeTimeLabel!,
+                              )
+                            : l10n.clipboardCapturePausedBanner,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: context.isDarkMode ? Colors.amber.shade100 : Colors.amber.shade900,
+                        ),
+                      ),
+                    ),
+                    CButton(
+                      key: const Key('popup_resume_capture_btn'),
+                      size: .sm,
+                      tone: .plain,
+                      label: l10n.trayResumeCapture,
+                      onPressed: () {
+                        ref.read(clipboardCapturePausedProvider.notifier).resume();
+                      },
+                    ),
+                  ],
+                ),
+              ),
             if (selectionController.enabled)
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: sp.sp4, vertical: sp.sp1),

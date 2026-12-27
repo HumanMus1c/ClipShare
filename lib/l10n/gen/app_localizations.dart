@@ -6496,6 +6496,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When enabled, ClipShare skips recording high-confidence secrets (PEM/PGP private keys, GitHub/OpenAI/AWS/Slack/Bearer tokens, JWTs) and copies from known password managers (1Password, Bitwarden, KeePassXC, etc.). You can disable this anytime.'**
   String get enableSensitiveContentFilterTips;
+
+  /// Tray menu action to pause clipboard capture.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause capture'**
+  String get trayPauseCapture;
+
+  /// Tray menu action and banner button to resume clipboard capture.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume capture'**
+  String get trayResumeCapture;
+
+  /// Amber banner shown in the history popup while capture is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard capture paused'**
+  String get clipboardCapturePausedBanner;
+
+  /// Tray menu item to pause clipboard capture for 15 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause 15 min'**
+  String get trayPauseCapture15Min;
+
+  /// Tray menu item to pause clipboard capture for 1 hour.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause 1 hour'**
+  String get trayPauseCapture1Hour;
+
+  /// Tray menu item to pause clipboard capture indefinitely.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause until resumed'**
+  String get trayPauseCaptureIndefinite;
+
+  /// Popup banner shown while capture is paused with an automatic resume time.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture paused (resumes at {time})'**
+  String clipboardCapturePausedUntil(String time);
+
+  /// Tray menu item to resume capture early while an automatic resume time is scheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume capture ({time})'**
+  String trayResumeCaptureUntil(String time);
 }
 
 class _AppLocalizationsDelegate

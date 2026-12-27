@@ -3471,4 +3471,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get enableSensitiveContentFilterTips =>
       'When enabled, ClipShare skips recording high-confidence secrets (PEM/PGP private keys, GitHub/OpenAI/AWS/Slack/Bearer tokens, JWTs) and copies from known password managers (1Password, Bitwarden, KeePassXC, etc.). You can disable this anytime.';
+
+  @override
+  String get trayPauseCapture => 'Pause capture';
+
+  @override
+  String get trayResumeCapture => 'Resume capture';
+
+  @override
+  String get clipboardCapturePausedBanner => 'Clipboard capture paused';
+
+  @override
+  String get trayPauseCapture15Min => 'Pause 15 min';
+
+  @override
+  String get trayPauseCapture1Hour => 'Pause 1 hour';
+
+  @override
+  String get trayPauseCaptureIndefinite => 'Pause until resumed';
+
+  @override
+  String clipboardCapturePausedUntil(String time) {
+    return 'Capture paused (resumes at $time)';
+  }
+
+  @override
+  String trayResumeCaptureUntil(String time) {
+    return 'Resume capture ($time)';
+  }
 }

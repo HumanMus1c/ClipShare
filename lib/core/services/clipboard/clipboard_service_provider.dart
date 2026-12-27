@@ -12,6 +12,7 @@ import 'package:clipshare/core/runtime/app_state/app_state_provider.dart';
 import 'package:clipshare/core/runtime/snowflake/id_provider.dart';
 import 'package:clipshare/core/platform/channels/android/android_channel_provider.dart';
 import 'package:clipshare/core/services/clipboard/android_environment_status_provider.dart';
+import 'package:clipshare/core/services/clipboard/clipboard_capture_pause_provider.dart';
 import 'package:clipshare/core/services/device/local_device_info.dart';
 import 'package:clipshare/core/services/device/local_device_info_provider.dart';
 import 'package:clipshare/core/services/history/history_event.dart';
@@ -153,6 +154,10 @@ class ClipboardNotifier extends _$ClipboardNotifier with ClipboardListener {
     String content,
     ClipboardSource? source,
   ) async {
+    if (ref.read(clipboardCapturePausedProvider).paused) {
+      logger.debug(tag, 'capture paused, skip clipboard event');
+      return;
+    }
     final HistoryContentType contentType = .parse(type.name);
     if (_clipboardSettings.enableSensitiveContentFilter) {
       final isTextLike = contentType == .text || contentType == .richText || contentType == .sms;

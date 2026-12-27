@@ -4480,5 +4480,47 @@
   "enableSensitiveContentFilterTips": "When enabled, ClipShare skips recording high-confidence secrets (PEM/PGP private keys, GitHub/OpenAI/AWS/Slack/Bearer tokens, JWTs) and copies from known password managers (1Password, Bitwarden, KeePassXC, etc.). You can disable this anytime.",
   "@enableSensitiveContentFilterTips": {
     "description": "Help dialog text explaining what sensitive content filtering blocks."
+  },
+  "trayPauseCapture": "Pause capture",
+  "@trayPauseCapture": {
+    "description": "Tray menu action to pause clipboard capture."
+  },
+  "trayResumeCapture": "Resume capture",
+  "@trayResumeCapture": {
+    "description": "Tray menu action and banner button to resume clipboard capture."
+  },
+  "clipboardCapturePausedBanner": "Clipboard capture paused",
+  "@clipboardCapturePausedBanner": {
+    "description": "Amber banner shown in the history popup while capture is paused."
+  },
+  "trayPauseCapture15Min": "Pause 15 min",
+  "@trayPauseCapture15Min": {
+    "description": "Tray menu item to pause clipboard capture for 15 minutes."
+  },
+  "trayPauseCapture1Hour": "Pause 1 hour",
+  "@trayPauseCapture1Hour": {
+    "description": "Tray menu item to pause clipboard capture for 1 hour."
+  },
+  "trayPauseCaptureIndefinite": "Pause until resumed",
+  "@trayPauseCaptureIndefinite": {
+    "description": "Tray menu item to pause clipboard capture indefinitely."
+  },
+  "clipboardCapturePausedUntil": "Capture paused (resumes at {time})",
+  "@clipboardCapturePausedUntil": {
+    "description": "Popup banner shown while capture is paused with an automatic resume time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trayResumeCaptureUntil": "Resume capture ({time})",
+  "@trayResumeCaptureUntil": {
+    "description": "Tray menu item to resume capture early while an automatic resume time is scheduled.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

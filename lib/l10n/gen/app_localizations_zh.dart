@@ -3339,4 +3339,32 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get enableSensitiveContentFilterTips =>
       '开启后，ClipShare 会自动跳过记录高置信度凭据（PEM/PGP 私钥、GitHub/OpenAI/AWS/Slack/Bearer 令牌、JWT）以及常见密码管理器（1Password、Bitwarden、KeePassXC 等）复制的内容。需要时可随时关闭。';
+
+  @override
+  String get trayPauseCapture => '暂停采集';
+
+  @override
+  String get trayResumeCapture => '恢复采集';
+
+  @override
+  String get clipboardCapturePausedBanner => '已暂停剪贴板采集';
+
+  @override
+  String get trayPauseCapture15Min => '暂停采集 15 分钟';
+
+  @override
+  String get trayPauseCapture1Hour => '暂停采集 1 小时';
+
+  @override
+  String get trayPauseCaptureIndefinite => '暂停采集（手动恢复）';
+
+  @override
+  String clipboardCapturePausedUntil(String time) {
+    return '已暂停采集（$time 自动恢复）';
+  }
+
+  @override
+  String trayResumeCaptureUntil(String time) {
+    return '恢复采集（$time 自动恢复）';
+  }
 }

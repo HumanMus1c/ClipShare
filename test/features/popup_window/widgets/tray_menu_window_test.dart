@@ -1,6 +1,7 @@
 import 'package:clipshare/core/constants/app_constants.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_window_slot.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
+import 'package:clipshare/core/services/clipboard/clipboard_capture_pause_provider.dart';
 import 'package:clipshare/features/popup_window/widgets/tray_menu_window.dart';
 import 'package:clipshare/l10n/gen/app_localizations_en.dart';
 import 'package:clipshare/l10n/l10n_global.dart';
@@ -72,7 +73,7 @@ void main() {
     expect(PopupKind.trayMenu.autoFocusOnShow, isTrue);
   });
 
-  testWidgets('托盘菜单默认窗口高度容纳两项菜单而不产生滚动范围', (tester) async {
+  testWidgets('托盘菜单默认窗口高度容纳五项菜单而不产生滚动范围', (tester) async {
     await tester.pumpWidget(
       _buildHost(
         Align(
@@ -83,6 +84,9 @@ void main() {
               onDismiss: () {},
               entries: const [
                 CMenuEntry.item(label: 'Show main window'),
+                CMenuEntry.item(label: 'Pause 15 min'),
+                CMenuEntry.item(label: 'Pause 1 hour'),
+                CMenuEntry.item(label: 'Pause until resumed'),
                 CMenuEntry.separator(),
                 CMenuEntry.item(label: 'Exit'),
               ],
@@ -94,8 +98,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final position = tester.state<ScrollableState>(find.byType(Scrollable)).position;
-    expect(defaultTrayMenuWindowSize.height, 85);
-    expect(position.viewportDimension, 73);
+    expect(defaultTrayMenuWindowSize.height, 181);
+    expect(position.viewportDimension, 169);
     expect(position.maxScrollExtent, 0);
   }, variant: windowsVariant);
 
@@ -109,25 +113,57 @@ void main() {
       await tester.pumpWidget(_buildHost(const TrayMenuWindow(), windows: windows));
       await tester.pumpAndSettle();
 
-      // 125% 下未对齐的 85 逻辑像素落成 106 物理像素，真实视口只剩 84.8。
+      // 125% 下未对齐的 181 逻辑像素落成 226 物理像素，真实视口只剩 168.8。
       if (dpr == 1.25) {
         final before = tester.state<ScrollableState>(find.byType(Scrollable)).position;
-        expect(before.viewportDimension, closeTo(72.8, 1e-9));
+        expect(before.viewportDimension, closeTo(168.8, 1e-9));
         expect(before.maxScrollExtent, closeTo(0.2, 1e-9));
       }
       final requested = windows.sizes.single;
-      expect(requested.height, (85 * dpr).ceilToDouble() / dpr);
+      expect(requested.height, (181 * dpr).ceilToDouble() / dpr);
       expect(requested.width * dpr, closeTo((requested.width * dpr).roundToDouble(), 1e-9));
       // 原生窗口尺寸变更同步驱动新帧，必须在调度器空闲时上报。
       expect(windows.phases.single, SchedulerPhase.idle);
       await _applyNativeSize(tester, requested);
 
       final position = tester.state<ScrollableState>(find.byType(Scrollable)).position;
-      expect(position.viewportDimension, greaterThanOrEqualTo(73));
+      expect(position.viewportDimension, greaterThanOrEqualTo(169));
       expect(position.maxScrollExtent, 0);
       expect(windows.sizes, hasLength(1));
     }, variant: windowsVariant);
   }
+
+  testWidgets('托盘菜单定时暂停 15 分钟并切换为带恢复时间的恢复条目', (tester) async {
+    final windows = _RecordingPopupWindows();
+    final container = ProviderContainer(
+      overrides: [popupWindowsProvider.overrideWith(() => windows)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: CTheme.light(material: const CMaterialConfig(useBlur: false)),
+          scrollBehavior: const AppScrollBehavior(),
+          home: const TrayMenuWindow(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(container.read(clipboardCapturePausedProvider).paused, isFalse);
+    await tester.tap(find.text(l10n.trayPauseCapture15Min));
+    await tester.pumpAndSettle();
+
+    final pauseState = container.read(clipboardCapturePausedProvider);
+    expect(pauseState.paused, isTrue);
+    expect(pauseState.hasAutoResume, isTrue);
+    expect(
+      find.text(l10n.trayResumeCaptureUntil(pauseState.resumeTimeLabel!)),
+      findsOneWidget,
+    );
+    container.read(clipboardCapturePausedProvider.notifier).resume();
+  }, variant: windowsVariant);
 
   testWidgets('托盘菜单跨 DPI 后重新对齐且不随客户区重测而缩窄', (tester) async {
     addTearDown(tester.view.resetPhysicalSize);

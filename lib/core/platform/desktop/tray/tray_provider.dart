@@ -5,6 +5,7 @@ import 'package:clipshare/core/constants/platform_constants.dart';
 import 'package:clipshare/core/platform/desktop/hotkey/hot_key_provider.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
 import 'package:clipshare/core/platform/desktop/window/window_provider.dart';
+import 'package:clipshare/core/services/clipboard/clipboard_capture_pause_provider.dart';
 import 'package:clipshare/core/services/device/device_provider.dart';
 import 'package:clipshare/core/services/device/events/device_lifecycle_event.dart';
 import 'package:clipshare/core/settings/hotkey/hotkey_settings.dart';
@@ -66,8 +67,16 @@ class TrayNotifier extends _$TrayNotifier {
   ListenerId? _trayIconListenerId;
   Menu? _trayMenu;
   MenuItem? _showWindowItem;
+  MenuItem? _pause15MinItem;
+  MenuItem? _pause1HourItem;
+  MenuItem? _pauseIndefiniteItem;
+  MenuItem? _resumeCaptureItem;
   MenuItem? _exitAppItem;
   ListenerId? _showWindowItemListenerId;
+  ListenerId? _pause15MinItemListenerId;
+  ListenerId? _pause1HourItemListenerId;
+  ListenerId? _pauseIndefiniteItemListenerId;
+  ListenerId? _resumeCaptureItemListenerId;
   ListenerId? _exitAppItemListenerId;
 
   /// 当前托盘菜单样式；应用主题样式下不挂系统菜单，右键走弹窗菜单。
@@ -108,6 +117,7 @@ class TrayNotifier extends _$TrayNotifier {
       },
     );
     ref.listen(uiLocaleProvider, (previous, next) => updateTrayMenus(false));
+    ref.listen(clipboardCapturePausedProvider, (previous, next) => updateTrayMenus(false));
   }
 
   /// 初始化托盘图标、设备生命周期监听与菜单
@@ -201,27 +211,94 @@ class TrayNotifier extends _$TrayNotifier {
   void _initTrayMenu() {
     final menu = Menu.create();
     final showWindowItem = MenuItem.createWithLabelAndType('', .normal);
+    final pause15MinItem = MenuItem.createWithLabelAndType('', .normal);
+    final pause1HourItem = MenuItem.createWithLabelAndType('', .normal);
+    final pauseIndefiniteItem = MenuItem.createWithLabelAndType('', .normal);
+    final resumeCaptureItem = MenuItem.createWithLabelAndType('', .normal);
     final exitAppItem = MenuItem.createWithLabelAndType('', .normal);
-    if (menu == null || showWindowItem == null || exitAppItem == null) {
+    if (menu == null ||
+        showWindowItem == null ||
+        pause15MinItem == null ||
+        pause1HourItem == null ||
+        pauseIndefiniteItem == null ||
+        resumeCaptureItem == null ||
+        exitAppItem == null) {
       menu?.dispose();
       showWindowItem?.dispose();
+      pause15MinItem?.dispose();
+      pause1HourItem?.dispose();
+      pauseIndefiniteItem?.dispose();
+      resumeCaptureItem?.dispose();
       exitAppItem?.dispose();
       logger.error(tag, 'create tray menu failed');
       return;
     }
     _showWindowItemListenerId = showWindowItem.addListener(_onShowWindowItemClick);
+    _pause15MinItemListenerId = pause15MinItem.addListener(_onPause15MinItemClick);
+    _pause1HourItemListenerId = pause1HourItem.addListener(_onPause1HourItemClick);
+    _pauseIndefiniteItemListenerId = pauseIndefiniteItem.addListener(_onPauseIndefiniteItemClick);
+    _resumeCaptureItemListenerId = resumeCaptureItem.addListener(_onResumeCaptureItemClick);
     _exitAppItemListenerId = exitAppItem.addListener(_onExitAppItemClick);
-    menu.addItem(showWindowItem);
-    menu.addSeparator();
-    menu.addItem(exitAppItem);
     _trayMenu = menu;
     _showWindowItem = showWindowItem;
+    _pause15MinItem = pause15MinItem;
+    _pause1HourItem = pause1HourItem;
+    _pauseIndefiniteItem = pauseIndefiniteItem;
+    _resumeCaptureItem = resumeCaptureItem;
     _exitAppItem = exitAppItem;
+    _rebuildTrayMenuItems();
+  }
+
+  void _rebuildTrayMenuItems() {
+    final menu = _trayMenu;
+    if (menu == null) {
+      return;
+    }
+    menu.clear();
+    menu.addItem(_showWindowItem);
+    final paused = ref.read(clipboardCapturePausedProvider).paused;
+    if (paused) {
+      menu.addItem(_resumeCaptureItem);
+    } else {
+      menu.addItem(_pause15MinItem);
+      menu.addItem(_pause1HourItem);
+      menu.addItem(_pauseIndefiniteItem);
+    }
+    menu.addSeparator();
+    menu.addItem(_exitAppItem);
   }
 
   void _onShowWindowItemClick(MenuEvent event) {
     if (event is MenuItemClickedEvent) {
       showWindow();
+    }
+  }
+
+  void _onPause15MinItemClick(MenuEvent event) {
+    if (event is MenuItemClickedEvent) {
+      ref.read(clipboardCapturePausedProvider.notifier).pause(
+            duration: const Duration(minutes: 15),
+          );
+    }
+  }
+
+  void _onPause1HourItemClick(MenuEvent event) {
+    if (event is MenuItemClickedEvent) {
+      ref.read(clipboardCapturePausedProvider.notifier).pause(
+            duration: const Duration(hours: 1),
+          );
+    }
+  }
+
+  void _onPauseIndefiniteItemClick(MenuEvent event) {
+    if (event is MenuItemClickedEvent) {
+      ref.read(clipboardCapturePausedProvider.notifier).pause();
+    }
+  }
+
+  void _onResumeCaptureItemClick(MenuEvent event) {
+    if (event is MenuItemClickedEvent) {
+      ref.read(clipboardCapturePausedProvider.notifier).resume();
     }
   }
 
@@ -284,6 +361,26 @@ class TrayNotifier extends _$TrayNotifier {
     if (showWindowItem != null && showWindowItemListenerId != null) {
       showWindowItem.removeListener(showWindowItemListenerId);
     }
+    final pause15MinItem = _pause15MinItem;
+    final pause15MinItemListenerId = _pause15MinItemListenerId;
+    if (pause15MinItem != null && pause15MinItemListenerId != null) {
+      pause15MinItem.removeListener(pause15MinItemListenerId);
+    }
+    final pause1HourItem = _pause1HourItem;
+    final pause1HourItemListenerId = _pause1HourItemListenerId;
+    if (pause1HourItem != null && pause1HourItemListenerId != null) {
+      pause1HourItem.removeListener(pause1HourItemListenerId);
+    }
+    final pauseIndefiniteItem = _pauseIndefiniteItem;
+    final pauseIndefiniteItemListenerId = _pauseIndefiniteItemListenerId;
+    if (pauseIndefiniteItem != null && pauseIndefiniteItemListenerId != null) {
+      pauseIndefiniteItem.removeListener(pauseIndefiniteItemListenerId);
+    }
+    final resumeCaptureItem = _resumeCaptureItem;
+    final resumeCaptureItemListenerId = _resumeCaptureItemListenerId;
+    if (resumeCaptureItem != null && resumeCaptureItemListenerId != null) {
+      resumeCaptureItem.removeListener(resumeCaptureItemListenerId);
+    }
     final exitAppItem = _exitAppItem;
     final exitAppItemListenerId = _exitAppItemListenerId;
     if (exitAppItem != null && exitAppItemListenerId != null) {
@@ -293,6 +390,10 @@ class TrayNotifier extends _$TrayNotifier {
     trayIcon?.dispose();
     _trayMenu?.dispose();
     _showWindowItem?.dispose();
+    _pause15MinItem?.dispose();
+    _pause1HourItem?.dispose();
+    _pauseIndefiniteItem?.dispose();
+    _resumeCaptureItem?.dispose();
     _exitAppItem?.dispose();
     _normalIcon?.dispose();
     _warningIcon?.dispose();
@@ -301,8 +402,16 @@ class TrayNotifier extends _$TrayNotifier {
     _trayIconListenerId = null;
     _trayMenu = null;
     _showWindowItem = null;
+    _pause15MinItem = null;
+    _pause1HourItem = null;
+    _pauseIndefiniteItem = null;
+    _resumeCaptureItem = null;
     _exitAppItem = null;
     _showWindowItemListenerId = null;
+    _pause15MinItemListenerId = null;
+    _pause1HourItemListenerId = null;
+    _pauseIndefiniteItemListenerId = null;
+    _resumeCaptureItemListenerId = null;
     _exitAppItemListenerId = null;
     _normalIcon = null;
     _warningIcon = null;
@@ -329,10 +438,19 @@ class TrayNotifier extends _$TrayNotifier {
   Future<void> updateTrayMenus([bool registerKey = true]) async {
     final showHotKeys = _hotKeySettings.showMainWindows;
     final exitHotKeys = _hotKeySettings.exitAppHotKeys;
+    final pauseState = ref.read(clipboardCapturePausedProvider);
     final showWindowLabel = _menuLabel(l10n.showMainWindow, _hotKeyDesc(showHotKeys));
+    final resumeLabel = pauseState.resumeTimeLabel != null
+        ? l10n.trayResumeCaptureUntil(pauseState.resumeTimeLabel!)
+        : l10n.trayResumeCapture;
     final exitAppLabel = _menuLabel(l10n.exitApp, _hotKeyDesc(exitHotKeys));
     _showWindowItem?.label = showWindowLabel;
+    _pause15MinItem?.label = l10n.trayPauseCapture15Min;
+    _pause1HourItem?.label = l10n.trayPauseCapture1Hour;
+    _pauseIndefiniteItem?.label = l10n.trayPauseCaptureIndefinite;
+    _resumeCaptureItem?.label = resumeLabel;
     _exitAppItem?.label = exitAppLabel;
+    _rebuildTrayMenuItems();
     // 应用主题菜单样式下右键走弹窗菜单，系统菜单不挂载。
     if (_style == TrayMenuStyle.appTheme) {
       _trayIcon?.setContextMenu(null);
