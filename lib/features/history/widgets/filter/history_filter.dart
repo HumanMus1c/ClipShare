@@ -55,6 +55,12 @@ class HistoryFilter extends StatefulWidget {
   /// 循环切换桌面弹窗卡片密度回调。
   final VoidCallback? onCycleCardDensity;
 
+  /// 是否仅查看置顶记录。
+  final bool onlyPinned;
+
+  /// 切换仅看置顶筛选回调。
+  final VoidCallback? onToggleOnlyPinned;
+
   const HistoryFilter({
     super.key,
     required this.value,
@@ -77,6 +83,8 @@ class HistoryFilter extends StatefulWidget {
     this.onSearchKeyEvent,
     this.cardDensity,
     this.onCycleCardDensity,
+    this.onlyPinned = false,
+    this.onToggleOnlyPinned,
   });
 
   @override
@@ -177,6 +185,17 @@ class _HistoryFilterState extends State<HistoryFilter> {
             icon: Icon(widget.grid ? Icons.filter_list : Icons.grid_view),
             tooltip: widget.grid ? l10n.historySwitchToList : l10n.historySwitchToGrid,
             onPressed: widget.onToggleLayout,
+          ),
+        if (widget.onToggleOnlyPinned != null)
+          CIconButton(
+            key: const Key('popup_only_pinned_btn'),
+            size: _iconSize,
+            selected: widget.onlyPinned,
+            icon: Icon(
+              widget.onlyPinned ? Icons.push_pin : Icons.push_pin_outlined,
+            ),
+            tooltip: l10n.onlyPinnedFilterTooltip,
+            onPressed: widget.onToggleOnlyPinned,
           ),
         if (widget.cardDensity != null && widget.onCycleCardDensity != null)
           CIconButton(

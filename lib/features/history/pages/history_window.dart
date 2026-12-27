@@ -128,6 +128,9 @@ class HistoryPopupSearchContent extends ConsumerWidget {
   final int activeIndex;
   final PopupCardDensity cardDensity;
   final VoidCallback? onCycleCardDensity;
+  final bool onlyPinned;
+  final VoidCallback? onToggleOnlyPinned;
+  final int? displayCount;
 
   const HistoryPopupSearchContent({
     super.key,
@@ -140,6 +143,9 @@ class HistoryPopupSearchContent extends ConsumerWidget {
     this.activeIndex = 0,
     this.cardDensity = PopupCardDensity.standard,
     this.onCycleCardDensity,
+    this.onlyPinned = false,
+    this.onToggleOnlyPinned,
+    this.displayCount,
   });
 
   @override
@@ -177,6 +183,8 @@ class HistoryPopupSearchContent extends ConsumerWidget {
                 onSearchKeyEvent: onSearchKeyEvent,
                 cardDensity: cardDensity,
                 onCycleCardDensity: onCycleCardDensity,
+                onlyPinned: onlyPinned,
+                onToggleOnlyPinned: onToggleOnlyPinned,
               ),
             ),
             if (selectionController.enabled)
@@ -208,7 +216,7 @@ class HistoryPopupSearchContent extends ConsumerWidget {
             Expanded(child: listView),
             HistoryPopupFooterBar(
               activeIndex: activeIndex,
-              totalCount: list.length,
+              totalCount: displayCount ?? list.length,
               selectionMode: selectionController.enabled,
             ),
           ],

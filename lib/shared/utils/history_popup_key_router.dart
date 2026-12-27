@@ -12,6 +12,8 @@ enum HistoryPopupKeyActionType {
   focusSearch,
   togglePinSelected,
   deleteSelected,
+  toggleQuickPreview,
+  escapeClosePreview,
   escapeExitSelection,
   escapeClearSearch,
   escapeClosePopup,
@@ -45,6 +47,7 @@ class HistoryPopupKeyState {
   final bool searchHasText;
   final bool searchFocused;
   final bool selectionMode;
+  final bool quickPreviewOpen;
   final int itemCount;
   final int activeIndex;
 
@@ -53,6 +56,7 @@ class HistoryPopupKeyState {
     required this.searchHasText,
     required this.searchFocused,
     required this.selectionMode,
+    this.quickPreviewOpen = false,
     required this.itemCount,
     required this.activeIndex,
   });
@@ -119,6 +123,11 @@ class HistoryPopupKeyRouter {
     }
 
     if (key == LogicalKeyboardKey.escape) {
+      if (state.quickPreviewOpen) {
+        return const HistoryPopupKeyAction(
+          HistoryPopupKeyActionType.escapeClosePreview,
+        );
+      }
       if (state.selectionMode) {
         return const HistoryPopupKeyAction(
           HistoryPopupKeyActionType.escapeExitSelection,
@@ -135,6 +144,11 @@ class HistoryPopupKeyRouter {
     }
 
     if (input.isPrimaryModifierPressed && !input.isAltPressed) {
+      if (key == LogicalKeyboardKey.space && state.itemCount > 0) {
+        return const HistoryPopupKeyAction(
+          HistoryPopupKeyActionType.toggleQuickPreview,
+        );
+      }
       if (key == LogicalKeyboardKey.keyF) {
         return const HistoryPopupKeyAction(
           HistoryPopupKeyActionType.focusSearch,
@@ -177,6 +191,20 @@ class HistoryPopupKeyRouter {
           input.isShiftPressed
               ? HistoryPopupKeyActionType.pasteSelectedPlainText
               : HistoryPopupKeyActionType.pasteSelected,
+        );
+      }
+      if (key == LogicalKeyboardKey.f3 &&
+          !input.isShiftPressed &&
+          state.itemCount > 0) {
+        return const HistoryPopupKeyAction(
+          HistoryPopupKeyActionType.toggleQuickPreview,
+        );
+      }
+      if (key == LogicalKeyboardKey.space &&
+          !state.searchFocused &&
+          state.itemCount > 0) {
+        return const HistoryPopupKeyAction(
+          HistoryPopupKeyActionType.toggleQuickPreview,
         );
       }
       if (key == LogicalKeyboardKey.delete &&

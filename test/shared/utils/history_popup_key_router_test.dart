@@ -7,6 +7,7 @@ HistoryPopupKeyState _state({
   bool searchHasText = false,
   bool searchFocused = true,
   bool selectionMode = false,
+  bool quickPreviewOpen = false,
   int itemCount = 10,
   int activeIndex = 0,
 }) {
@@ -15,6 +16,7 @@ HistoryPopupKeyState _state({
     searchHasText: searchHasText,
     searchFocused: searchFocused,
     selectionMode: selectionMode,
+    quickPreviewOpen: quickPreviewOpen,
     itemCount: itemCount,
     activeIndex: activeIndex,
   );
@@ -58,6 +60,16 @@ void main() {
   });
 
   group('HistoryPopupKeyRouter Escape hierarchy', () {
+    test('closes quick preview first before selection/search/popup', () {
+      expect(
+        HistoryPopupKeyRouter.resolve(
+          _state(quickPreviewOpen: true, selectionMode: true, searchHasText: true),
+          _input(LogicalKeyboardKey.escape),
+        ).type,
+        HistoryPopupKeyActionType.escapeClosePreview,
+      );
+    });
+
     test('exits selection first, then clears search, then closes popup', () {
       expect(
         HistoryPopupKeyRouter.resolve(
@@ -161,6 +173,30 @@ void main() {
           _input(LogicalKeyboardKey.keyP, primary: true),
         ).type,
         HistoryPopupKeyActionType.togglePinSelected,
+      );
+    });
+
+    test('routes F3 to quick preview even when search is focused', () {
+      expect(
+        HistoryPopupKeyRouter.resolve(
+          _state(searchFocused: true, searchHasText: true, itemCount: 3),
+          _input(LogicalKeyboardKey.f3),
+        ).type,
+        HistoryPopupKeyActionType.toggleQuickPreview,
+      );
+      expect(
+        HistoryPopupKeyRouter.resolve(
+          _state(searchFocused: true, itemCount: 0),
+          _input(LogicalKeyboardKey.f3),
+        ).type,
+        HistoryPopupKeyActionType.ignore,
+      );
+      expect(
+        HistoryPopupKeyRouter.resolve(
+          _state(searchFocused: true, itemCount: 3),
+          _input(LogicalKeyboardKey.f3, shift: true),
+        ).type,
+        HistoryPopupKeyActionType.ignore,
       );
     });
   });

@@ -62,6 +62,9 @@ class HistoryCard extends ConsumerStatefulWidget {
   /// 是否使用紧凑卡片样式（紧缩内边距与单行语义布局）。
   final bool dense;
 
+  /// 桌面悬浮快捷动作：快速预览。
+  final VoidCallback? onQuickPreviewPressed;
+
   /// 桌面悬浮快捷动作：纯文本粘贴。
   final VoidCallback? onPlainTextPastePressed;
 
@@ -91,6 +94,7 @@ class HistoryCard extends ConsumerStatefulWidget {
     this.highlightQuery = '',
     this.contentMaxLines = 2,
     this.dense = false,
+    this.onQuickPreviewPressed,
     this.onPlainTextPastePressed,
     this.onPinPressed,
     this.onDeletePressed,
@@ -281,6 +285,7 @@ class _HistoryCardState extends ConsumerState<HistoryCard> with TickerProviderSt
           quickIndex: widget.quickIndex,
           keyboardFocused: isKeyboardFocus,
           hovered: isDesktop && !widget.selectMode && _hovered,
+          onQuickPreviewPressed: widget.onQuickPreviewPressed,
           onPlainTextPastePressed: widget.onPlainTextPastePressed,
           onPinPressed: widget.onPinPressed,
           onDeletePressed: widget.onDeletePressed,

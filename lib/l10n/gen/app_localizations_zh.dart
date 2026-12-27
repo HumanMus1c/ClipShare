@@ -3364,4 +3364,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pastePlainText => '纯文本粘贴';
+
+  @override
+  String get quickPreview => '快速预览';
+
+  @override
+  String get hintPreview => '预览';
+
+  @override
+  String get onlyPinnedFilterTooltip => '仅看置顶';
 }

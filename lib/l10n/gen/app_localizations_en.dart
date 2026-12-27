@@ -3498,4 +3498,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pastePlainText => 'Paste as plain text';
+
+  @override
+  String get quickPreview => 'Quick preview';
+
+  @override
+  String get hintPreview => 'Preview';
+
+  @override
+  String get onlyPinnedFilterTooltip => 'Pinned only';
 }

@@ -30,6 +30,7 @@ class HistoryPopupFooterBar extends StatelessWidget {
     }
     return '↵ ${l10n.hintPaste}'
         ' · ⇧↵ ${l10n.hintPlainPaste}'
+        ' · F3 ${l10n.hintPreview}'
         ' · Esc ${l10n.hintClose}';
   }
 

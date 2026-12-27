@@ -4295,5 +4295,17 @@
   "pastePlainText": "纯文本粘贴",
   "@pastePlainText": {
     "description": "卡片悬浮操作栏纯文本粘贴按钮提示"
+  },
+  "quickPreview": "快速预览",
+  "@quickPreview": {
+    "description": "打开弹窗内快速预览浮层的按钮提示"
+  },
+  "hintPreview": "预览",
+  "@hintPreview": {
+    "description": "底部键位提示栏：快速预览"
+  },
+  "onlyPinnedFilterTooltip": "仅看置顶",
+  "@onlyPinnedFilterTooltip": {
+    "description": "弹窗工具栏仅看置顶筛选按钮提示"
   }
 }

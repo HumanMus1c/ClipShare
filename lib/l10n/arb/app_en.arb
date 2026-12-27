@@ -4516,5 +4516,17 @@
   "pastePlainText": "Paste as plain text",
   "@pastePlainText": {
     "description": "Tooltip for pasting a text item as plain text."
+  },
+  "quickPreview": "Quick preview",
+  "@quickPreview": {
+    "description": "Tooltip for opening the in-popup quick preview overlay."
+  },
+  "hintPreview": "Preview",
+  "@hintPreview": {
+    "description": "Short keyboard hint label for opening quick preview in the popup footer bar."
+  },
+  "onlyPinnedFilterTooltip": "Pinned only",
+  "@onlyPinnedFilterTooltip": {
+    "description": "Tooltip for filtering the popup list to pinned items only."
   }
 }

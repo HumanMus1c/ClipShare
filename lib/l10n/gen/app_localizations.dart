@@ -6550,6 +6550,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste as plain text'**
   String get pastePlainText;
+
+  /// Tooltip for opening the in-popup quick preview overlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick preview'**
+  String get quickPreview;
+
+  /// Short keyboard hint label for opening quick preview in the popup footer bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get hintPreview;
+
+  /// Tooltip for filtering the popup list to pinned items only.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned only'**
+  String get onlyPinnedFilterTooltip;
 }
 
 class _AppLocalizationsDelegate

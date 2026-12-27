@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:clipshare/core/database/app_database.dart';
+import 'package:clipshare/core/database/tables/device.dart';
 import 'package:clipshare/core/extensions/ref_extension.dart';
 import 'package:clipshare/core/platform/desktop/window/popup_window/popup_windows_provider.dart';
 import 'package:clipshare/core/services/clipboard/clipboard_source_provider.dart';
@@ -22,6 +23,7 @@ import 'package:clipshare/features/history/providers/search_provider.dart';
 import 'package:clipshare/features/history/utils/history_card_anchor_registry.dart';
 import 'package:clipshare/features/history/utils/history_card_layout.dart';
 import 'package:clipshare/features/history/utils/history_locator_layout.dart';
+import 'package:clipshare/features/history/widgets/clip_quick_preview_overlay.dart';
 import 'package:clipshare/features/history/widgets/filter/history_filter.dart';
 import 'package:clipshare/features/history/widgets/history_list_view.dart';
 import 'package:clipshare/features/history/widgets/history_multi_selection_controller.dart';
@@ -109,6 +111,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
   final _popupSearchFocusNode = FocusNode();
   final _popupKeyboardFocusNode = FocusNode();
   int _activeIndex = 0;
+  bool _onlyPinned = false;
+  History? _quickPreviewHistory;
   static const int _pageJumpStep = 4;
 
   late final AnimationController _rippleController;
@@ -286,24 +290,67 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     //搜索态展示搜索结果，否则展示实时历史流
     final realtimeList = ref.watch(historiesProvider);
     final list = search.searching ? search.list : realtimeList;
+    final displayList = (!context.isMainWindow && _onlyPinned)
+        ? list.where((h) => h.top).toList(growable: false)
+        : list;
     final layered = _buildLayeredContent(
       context,
       search: search,
-      searchList: list,
+      searchList: displayList,
       locatorState: locatorState,
     );
 
     if (!context.isMainWindow) {
+      final preview = _quickPreviewHistory;
+      final previewDevName = preview == null
+          ? unknownDeviceName
+          : (ref.watch(deviceProvider).value?.getStoredName(preview.devId) ??
+              unknownDeviceName);
       return Focus(
         focusNode: _popupKeyboardFocusNode,
         autofocus: true,
-        onKeyEvent: (_, event) => _handlePopupKeyEvent(event, list),
-        child: HistoryWindow(
-          selectionController: _selectionController,
-          scrollController: _scrollController,
-          onResetLocator: _resetLocatorOnHide,
-          onShown: _onPopupShown,
-          child: layered,
+        onKeyEvent: (_, event) => _handlePopupKeyEvent(event, displayList),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            HistoryWindow(
+              selectionController: _selectionController,
+              scrollController: _scrollController,
+              onResetLocator: _resetLocatorOnHide,
+              onShown: _onPopupShown,
+              child: layered,
+            ),
+            if (preview != null)
+              ClipQuickPreviewOverlay(
+                history: preview,
+                devName: previewDevName,
+                onClose: () => setState(() => _quickPreviewHistory = null),
+                onPaste: () {
+                  final listState = _searchListKey.currentState;
+                  setState(() => _quickPreviewHistory = null);
+                  if (listState != null) {
+                    unawaited(listState.copyAndPasteItem(preview, plainText: false));
+                  }
+                },
+                onPastePlainText: () {
+                  final listState = _searchListKey.currentState;
+                  setState(() => _quickPreviewHistory = null);
+                  if (listState != null) {
+                    unawaited(listState.copyAndPasteItem(preview, plainText: true));
+                  }
+                },
+                onTogglePin: () async {
+                  final listState = _searchListKey.currentState;
+                  if (listState == null) {
+                    return;
+                  }
+                  final updated = await listState.onTopMenuSelected(preview);
+                  if (mounted && updated != null && _quickPreviewHistory?.id == preview.id) {
+                    setState(() => _quickPreviewHistory = updated);
+                  }
+                },
+              ),
+          ],
         ),
       );
     }
@@ -407,6 +454,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
       searchHasText: _popupSearchController.text.isNotEmpty,
       searchFocused: _popupSearchFocusNode.hasFocus,
       selectionMode: _selectionController.enabled,
+      quickPreviewOpen: _quickPreviewHistory != null,
       itemCount: list.length,
       activeIndex: _activeIndex,
     );
@@ -422,6 +470,20 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
     final listState = _searchListKey.currentState;
     switch (action.type) {
       case HistoryPopupKeyActionType.ignore:
+        return KeyEventResult.ignored;
+      case HistoryPopupKeyActionType.toggleQuickPreview:
+        if (_quickPreviewHistory != null) {
+          setState(() => _quickPreviewHistory = null);
+        } else if (list.isNotEmpty) {
+          final idx = _activeIndex.clamp(0, list.length - 1);
+          setState(() => _quickPreviewHistory = list[idx]);
+        }
+        return KeyEventResult.handled;
+      case HistoryPopupKeyActionType.escapeClosePreview:
+        if (_quickPreviewHistory != null) {
+          setState(() => _quickPreviewHistory = null);
+          return KeyEventResult.handled;
+        }
         return KeyEventResult.ignored;
       case HistoryPopupKeyActionType.moveUp:
         _moveActiveIndex(-1, list.length);
@@ -480,9 +542,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
         return KeyEventResult.handled;
       case HistoryPopupKeyActionType.escapeClearSearch:
         _popupSearchController.clear();
-        ref
-            .read(searchProvider(context.popupWindowId).notifier)
-            .setContent('', immediate: true);
+        ref.read(searchProvider(context.popupWindowId).notifier).setContent('', immediate: true);
         return KeyEventResult.handled;
       case HistoryPopupKeyActionType.escapeClosePopup:
         final windowId = context.popupWindowId;
@@ -578,6 +638,12 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
         onCycleCardDensity: () => unawaited(
           _cyclePopupCardDensity(popupCardDensity),
         ),
+        onlyPinned: _onlyPinned,
+        onToggleOnlyPinned: () => setState(() {
+          _onlyPinned = !_onlyPinned;
+          _activeIndex = 0;
+        }),
+        displayCount: list.length,
       );
     }
     final compact = context.isCompactScreen;
@@ -709,12 +775,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
       onLocateRequested: _startLocate,
       anchorRegistry: _searchAnchorRegistry,
       interactionLocked: _locked,
-      activeIndex: popup
-          ? (list.isEmpty ? 0 : _activeIndex.clamp(0, list.length - 1))
-          : null,
+      activeIndex: popup ? (list.isEmpty ? 0 : _activeIndex.clamp(0, list.length - 1)) : null,
       showQuickIndices: popup,
       highlightQuery: search.filter.content,
       cardDensity: popupCardDensity,
+      onQuickPreviewRequested: popup
+          ? (history) => setState(() => _quickPreviewHistory = history)
+          : null,
       onActiveIndexChanged: popup
           ? (idx) {
               if (_activeIndex != idx) {
@@ -1264,6 +1331,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage>
   /// 弹窗隐藏时立即清理未完成的定位过渡与定位状态。
   void _resetLocatorOnHide() {
     _resetTransitionState();
+    _onlyPinned = false;
+    _quickPreviewHistory = null;
     _locator.reset();
   }
 

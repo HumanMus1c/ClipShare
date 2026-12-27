@@ -100,6 +100,7 @@ class ClipListView extends ConsumerStatefulWidget {
     this.onActiveIndexChanged,
     this.highlightQuery = '',
     this.cardDensity,
+    this.onQuickPreviewRequested,
   });
 
   /// 多选状态由页面持有，页面工具栏与列表共用。
@@ -164,6 +165,9 @@ class ClipListView extends ConsumerStatefulWidget {
 
   /// 可选卡片密度覆盖（桌面历史弹窗传入）。
   final PopupCardDensity? cardDensity;
+
+  /// 桌面弹窗内快速预览请求回调。
+  final ValueChanged<History>? onQuickPreviewRequested;
 
   @override
   ConsumerState<ClipListView> createState() => ClipListViewState();
@@ -427,6 +431,9 @@ class ClipListViewState extends ConsumerState<ClipListView> {
       highlightQuery: widget.highlightQuery,
       contentMaxLines: widget.cardDensity?.textMaxLines ?? 2,
       dense: widget.cardDensity?.isDense ?? false,
+      onQuickPreviewPressed: widget.onQuickPreviewRequested != null
+          ? () => widget.onQuickPreviewRequested!(history)
+          : null,
       onPlainTextPastePressed: (popup &&
               isDesktop &&
               (history.isText || history.isRichText || history.isSms))

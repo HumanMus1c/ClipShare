@@ -36,7 +36,7 @@ class HistoryCardHeader extends ConsumerWidget {
   /// 定位/返回按钮的稳定锚点 key，供涟漪圆心测量。
   final GlobalKey? actionAnchorKey;
 
-  /// 桌面弹窗前 9 条速贴序号（1..9）。
+  /// 桌面弹窗前 9 条的速贴序号角标（1..9）。
   final int? quickIndex;
 
   /// 当前卡片是否处于键盘焦点高亮态。
@@ -44,6 +44,9 @@ class HistoryCardHeader extends ConsumerWidget {
 
   /// 桌面端鼠标是否悬浮在当前卡片上。
   final bool hovered;
+
+  /// 桌面悬浮快捷动作：快速预览。
+  final VoidCallback? onQuickPreviewPressed;
 
   /// 桌面悬浮快捷动作：纯文本粘贴。
   final VoidCallback? onPlainTextPastePressed;
@@ -67,6 +70,7 @@ class HistoryCardHeader extends ConsumerWidget {
     this.quickIndex,
     this.keyboardFocused = false,
     this.hovered = false,
+    this.onQuickPreviewPressed,
     this.onPlainTextPastePressed,
     this.onPinPressed,
     this.onDeletePressed,
@@ -125,6 +129,18 @@ class HistoryCardHeader extends ConsumerWidget {
               ),
             ),
           if (hovered) ...[
+            if (onQuickPreviewPressed != null)
+              CIconButton(
+                key: Key('card_hover_preview_${history.id}'),
+                tooltip: l10n.quickPreview,
+                size: .sm,
+                onPressed: onQuickPreviewPressed,
+                icon: const Icon(
+                  Icons.visibility_outlined,
+                  size: 15,
+                  color: Colors.blueGrey,
+                ),
+              ),
             if (onPlainTextPastePressed != null)
               CIconButton(
                 key: Key('card_hover_plain_paste_${history.id}'),
